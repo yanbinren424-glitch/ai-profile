@@ -805,12 +805,161 @@
     }
 
     .hidden { display: none !important; }
+
+    /* =========================================================================
+       AES-GCM 真加密锁屏遮罩样式
+       ========================================================================= */
+    body.locked {
+      overflow: hidden;
+      height: 100vh;
+    }
+    body.locked > header,
+    body.locked > main {
+      display: none !important;
+    }
+    .lock-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: radial-gradient(circle at top, #111b33 0%, #070b14 68%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .lock-screen.unlocked {
+      display: none !important;
+    }
+    .lock-card {
+      width: 100%;
+      max-width: 370px;
+      background: linear-gradient(160deg, rgba(17, 24, 39, 0.96), rgba(9, 14, 26, 0.99));
+      border: 1px solid rgba(75, 85, 99, 0.65);
+      border-radius: 22px;
+      padding: 28px 24px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.8);
+      text-align: center;
+    }
+    .lock-shield {
+      width: 54px;
+      height: 54px;
+      margin: 0 auto 14px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, #2563eb, #4f46e5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 10px 25px rgba(37, 99, 235, 0.35);
+    }
+    .lock-input-wrap {
+      position: relative;
+      margin-top: 18px;
+    }
+    .lock-input {
+      width: 100%;
+      padding: 12px 42px 12px 14px;
+      background: #070b14;
+      border: 1px solid #374151;
+      border-radius: 12px;
+      color: #ffffff;
+      font-size: 16px;
+      letter-spacing: 0.06em;
+      text-align: center;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .lock-input:focus {
+      border-color: #3b82f6;
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+    }
+    .lock-eye-btn {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      color: #9ca3af;
+      font-size: 14px;
+      cursor: pointer;
+      padding: 4px;
+    }
+    .lock-remember-row {
+      margin-top: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-size: 12.5px;
+      color: #d1d5db;
+      cursor: pointer;
+      user-select: none;
+    }
+    .lock-remember-row input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: #2563eb;
+      cursor: pointer;
+    }
+    .lock-submit-btn {
+      margin-top: 16px;
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #2563eb, #4f46e5);
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.35);
+      transition: transform 0.15s, opacity 0.15s;
+    }
+    .lock-submit-btn:active {
+      transform: scale(0.98);
+    }
+    .lock-error-msg {
+      margin-top: 10px;
+      min-height: 18px;
+      font-size: 12px;
+      color: #fb7185;
+    }
+
   </style>
 </head>
-<body>
+<body class="locked">
 
   <!-- 轻提示容器 -->
   <div id="toast-container" class="toast-wrap"></div>
+
+  <!-- AES-GCM 真加密锁屏层 -->
+  <div id="lock-screen-overlay" class="lock-screen">
+    <div class="lock-card">
+      <div class="lock-shield">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+          <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+        </svg>
+      </div>
+      <h2 style="font-size:17px;font-weight:700;color:#ffffff;">个人资产监控台 · 已加密保护</h2>
+      <p style="font-size:12px;color:#9ca3af;margin-top:6px;">持仓底稿与网盘数据源均已 AES-GCM 加密<br/>请输入访问密码解锁查看</p>
+
+      <div class="lock-input-wrap">
+        <input id="vault-password-input" type="password" placeholder="请输入解锁密码" autocomplete="current-password" class="lock-input font-num" />
+        <button type="button" onclick="toggleVaultPwdVisibility()" id="vault-eye-btn" class="lock-eye-btn" title="显示/隐藏密码">👁</button>
+      </div>
+
+      <label class="lock-remember-row">
+        <input id="vault-remember-checkbox" type="checkbox" checked />
+        <span>记住本机密码（下次打开直接进入）</span>
+      </label>
+
+      <button type="button" onclick="handleManualUnlock()" id="vault-unlock-btn" class="lock-submit-btn">解锁进入看板</button>
+      <div id="vault-error-msg" class="lock-error-msg"></div>
+      <div style="margin-top:12px;font-size:11px;color:#6b7280;">本地浏览器零上传解密 · 密码仅保存在本机</div>
+    </div>
+  </div>
+
 
   <!-- 吸顶顶部导航栏 + 三视图切换器 -->
   <header class="top-header">
@@ -879,6 +1028,14 @@
               <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
             </svg>
             <span>网盘链接</span>
+          </button>
+
+          <button onclick="lockVaultNow()" class="btn-ctrl" title="立即锁定页面">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+            </svg>
+            <span>锁定</span>
           </button>
         </div>
       </div>
@@ -1147,60 +1304,149 @@
 
   <script>
     // =========================================================================
-    // 1. 专属 Google Sheets 公开 CSV 默认数据源链接
+    // 1. AES-GCM 加密保险库数据（无密码时源码中看不到任何持仓与网盘链接）
     // =========================================================================
-    const DEFAULT_SHEET_URLS = {
-      cnHoldingsCsv: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSw0LyU_w2rY6O5PFmQgOZasb0kR0Sc3yR5OCVIXasMJ6qpvNeu1rEQhBoN6OKhaqtPWVMhFg4vDOzL/pub?gid=1532721021&single=true&output=csv',
-      usHoldingsCsv: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQT5_5EcK1mZQcoNajGu3VXusFo7gMa-bVI3hAWsTkWfzVDjYtx5JZeCQXYpQ-j8IoOPdzGQJ1SloCG/pub?gid=513404133&single=true&output=csv'
-    };
+    const ENCRYPTED_VAULT_BUNDLE = {"v": 1, "iter": 120000, "salt": "zzuF1b9XWydpjo6gXRO+pQ==", "iv": "HzX76YziNNDt4m+Y", "ct": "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"};
 
-    // =========================================================================
-    // 2. 内置最新持仓底稿快照（截至 2026-11-28 最新基准）
-    // =========================================================================
-    const BUILTIN_SNAPSHOT = {
-      fxRate: 6.6541,
-      us: {
-        updatedAt: '2026-11-28',
-        cash: -122.45,
-        holdings: [
-          { symbol: 'VONE', name: '罗素1000 ETF-Vanguard', market: 'US', assetType: '美股ETF', qty: 8.3876, costPrice: 309.90, sheetPrice: 313.05, livePrice: null, prevClose: 313.05, note: '最新确认持仓' },
-          { symbol: 'AVGO', name: '博通', market: 'US', assetType: '美股个股', qty: 5, costPrice: 365.07, sheetPrice: 304.41, livePrice: null, prevClose: 304.41, note: '最新确认持仓' },
-          { symbol: 'GOOG', name: '谷歌-C', market: 'US', assetType: '美股个股', qty: 5, costPrice: 350.85, sheetPrice: 264.00, livePrice: null, prevClose: 264.00, note: '最新确认持仓' },
-          { symbol: 'RACE', name: '法拉利', market: 'US', assetType: '美股个股', qty: 2, costPrice: 401.23, sheetPrice: 392.47, livePrice: null, prevClose: 392.47, note: '最新确认持仓' },
-          { symbol: 'META', name: 'Meta', market: 'US', assetType: '美股个股', qty: 1, costPrice: 595.05, sheetPrice: 560.84, livePrice: null, prevClose: 560.84, note: '最新确认持仓' },
-          { symbol: 'SPCX', name: 'SpaceX', market: 'US', assetType: '美股个股', qty: 3, costPrice: 171.14, sheetPrice: 127.79, livePrice: null, prevClose: 127.79, note: '最新确认持仓' },
-          { symbol: 'DRAM', name: 'Roundhill Memory ETF', market: 'US', assetType: '美股ETF', qty: 10, costPrice: 62.50, sheetPrice: 33.61, livePrice: null, prevClose: 33.61, note: '最新确认持仓' },
-          { symbol: 'TSLA', name: '特斯拉', market: 'US', assetType: '美股个股', qty: 1, costPrice: 400.15, sheetPrice: 345.82, livePrice: null, prevClose: 345.82, note: '最新确认持仓' }
-        ]
-      },
-      cn: {
-        updatedAt: '2026-11-28',
-        broker: '银河证券',
-        cashPure: 20506.09,
-        holdings: [
-          { symbol: '512890', name: '红利低波ETF华泰柏瑞', market: 'CN', assetType: 'A股ETF', qty: 34500, costPrice: 1.158, sheetPrice: 1.256, livePrice: null, prevClose: 1.256, note: '' },
-          { symbol: '515180', name: '红利ETF易方达', market: 'CN', assetType: 'A股ETF', qty: 22900, costPrice: 1.292, sheetPrice: 1.357, livePrice: null, prevClose: 1.357, note: '' },
-          { symbol: '002050', name: '三花智控', market: 'CN', assetType: 'A股个股', qty: 600, costPrice: 36.435, sheetPrice: 31.000, livePrice: null, prevClose: 31.000, note: '2026-11-27 做T100股(31.28卖/31.00买，差价+28元)' },
-          { symbol: '588000', name: '科创50ETF华夏', market: 'CN', assetType: 'A股ETF', qty: 6500, costPrice: 1.491, sheetPrice: 1.230, livePrice: null, prevClose: 1.230, note: '2026-11-26 定投买入500股(1.230元)' },
-          { symbol: '510300', name: '沪深300ETF华泰柏瑞', market: 'CN', assetType: 'A股ETF', qty: 1800, costPrice: 4.046, sheetPrice: 4.023, livePrice: null, prevClose: 4.023, note: '' },
-          { symbol: '159567', name: '港股创新药ETF银华', market: 'CN', assetType: 'A股ETF', qty: 6200, costPrice: 0.687, sheetPrice: 0.591, livePrice: null, prevClose: 0.591, note: '' }
-        ],
-        transactions: [
-          { date: '2026-11-27', code: '002050', name: '三花智控', type: '日内做T', detail: '卖出 100股 @ 31.28 / 买入 100股 @ 31.00（做T差价 +28.00元）', badgeColor: 'green' },
-          { date: '2026-11-26', code: '588000', name: '科创50ETF华夏', type: '周四定投', detail: '买入 500份 @ 1.230（周四定投第13期，投入 615.00元）', badgeColor: 'blue' },
-          { date: '2026-11-19', code: '588000', name: '科创50ETF华夏', type: '周四定投', detail: '买入 500份 @ 1.322（周四定投第12期，投入 661.00元）', badgeColor: 'blue' },
-          { date: '2026-11-19', code: '002050', name: '三花智控', type: '日内做T', detail: '卖出 100股 @ 32.91 / 买入 100股 @ 32.54（做T净赚 +33.35元）', badgeColor: 'green' },
-          { date: '2026-11-17', code: '510300', name: '沪深300ETF华泰柏瑞', type: '宽基建仓', detail: '买入 800份 @ 4.025（投入 3,220.00元）', badgeColor: 'amber' }
-        ]
+    let DEFAULT_SHEET_URLS = { cnHoldingsCsv: '', usHoldingsCsv: '' };
+    let BUILTIN_SNAPSHOT = null;
+    let vaultUnlocked = false;
+
+    function base64ToUint8Array(b64) {
+      const bin = atob(b64);
+      const arr = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+      return arr;
+    }
+
+    async function decryptVaultWithPassword(pwd) {
+      if (!pwd) throw new Error('请输入密码');
+      const enc = new TextEncoder();
+      const salt = base64ToUint8Array(ENCRYPTED_VAULT_BUNDLE.salt);
+      const iv = base64ToUint8Array(ENCRYPTED_VAULT_BUNDLE.iv);
+      const ct = base64ToUint8Array(ENCRYPTED_VAULT_BUNDLE.ct);
+
+      const keyMaterial = await window.crypto.subtle.importKey(
+        'raw',
+        enc.encode(pwd),
+        { name: 'PBKDF2' },
+        false,
+        ['deriveKey']
+      );
+
+      const aesKey = await window.crypto.subtle.deriveKey(
+        {
+          name: 'PBKDF2',
+          salt: salt,
+          iterations: ENCRYPTED_VAULT_BUNDLE.iter,
+          hash: 'SHA-256'
+        },
+        keyMaterial,
+        { name: 'AES-GCM', length: 256 },
+        false,
+        ['decrypt']
+      );
+
+      const decryptedBuf = await window.crypto.subtle.decrypt(
+        { name: 'AES-GCM', iv: iv },
+        aesKey,
+        ct
+      );
+
+      const decText = new TextDecoder().decode(decryptedBuf);
+      return JSON.parse(decText);
+    }
+
+    function toggleVaultPwdVisibility() {
+      const inp = document.getElementById('vault-password-input');
+      const btn = document.getElementById('vault-eye-btn');
+      if (inp.type === 'password') {
+        inp.type = 'text';
+        btn.textContent = '🙈';
+      } else {
+        inp.type = 'password';
+        btn.textContent = '👁';
       }
-    };
+    }
+
+    async function tryUnlockAndBoot(pwd, rememberFlag) {
+      const btn = document.getElementById('vault-unlock-btn');
+      const errEl = document.getElementById('vault-error-msg');
+      btn.disabled = true;
+      btn.textContent = '正在本地解密...';
+      errEl.textContent = '';
+
+      try {
+        const payload = await decryptVaultWithPassword(pwd);
+        DEFAULT_SHEET_URLS = payload.urls;
+        BUILTIN_SNAPSHOT = payload.snapshot;
+
+        if (rememberFlag) {
+          localStorage.setItem('gpm_v6_saved_pwd', pwd);
+        } else {
+          localStorage.removeItem('gpm_v6_saved_pwd');
+        }
+
+        vaultUnlocked = true;
+        document.body.classList.remove('locked');
+        document.getElementById('lock-screen-overlay').classList.add('unlocked');
+        initDashboard();
+      } catch (e) {
+        localStorage.removeItem('gpm_v6_saved_pwd');
+        errEl.textContent = '密码错误，无法解密持仓数据，请重试';
+        const inp = document.getElementById('vault-password-input');
+        inp.focus();
+        inp.select();
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '解锁进入看板';
+      }
+    }
+
+    function handleManualUnlock() {
+      const pwd = document.getElementById('vault-password-input').value.trim();
+      const remember = document.getElementById('vault-remember-checkbox').checked;
+      if (!pwd) {
+        document.getElementById('vault-error-msg').textContent = '请输入解锁密码';
+        return;
+      }
+      tryUnlockAndBoot(pwd, remember);
+    }
+
+    function lockVaultNow() {
+      localStorage.removeItem('gpm_v6_saved_pwd');
+      vaultUnlocked = false;
+      if (autoRefreshTimer) {
+        clearInterval(autoRefreshTimer);
+        autoRefreshTimer = null;
+      }
+      document.getElementById('vault-password-input').value = '';
+      document.getElementById('vault-error-msg').textContent = '已清除本机免密记录并锁定';
+      document.body.classList.add('locked');
+      document.getElementById('lock-screen-overlay').classList.remove('unlocked');
+    }
+
+    async function bootstrapLockScreen() {
+      const inp = document.getElementById('vault-password-input');
+      inp.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') handleManualUnlock();
+      });
+
+      const savedPwd = localStorage.getItem('gpm_v6_saved_pwd');
+      if (savedPwd) {
+        inp.value = savedPwd;
+        await tryUnlockAndBoot(savedPwd, true);
+      } else {
+        setTimeout(() => inp.focus(), 120);
+      }
+    }
 
     // =========================================================================
     // 3. 全局应用状态
     // =========================================================================
     let appState = {
-      portfolio: JSON.parse(JSON.stringify(BUILTIN_SNAPSHOT)),
-      urls: { ...DEFAULT_SHEET_URLS },
+      portfolio: null,
+      urls: { cnHoldingsCsv: '', usHoldingsCsv: '' },
       prefs: {
         activeView: 'CN',        // 'CN' | 'US' | 'ALL'
         priceMode: 'LIVE',       // 'LIVE' | 'SHEET'
@@ -1218,11 +1464,15 @@
     };
 
     let autoRefreshTimer = null;
+    let listenersBound = false;
 
     // =========================================================================
     // 4. 初始化与本地持久化
     // =========================================================================
     function initDashboard() {
+      appState.portfolio = JSON.parse(JSON.stringify(BUILTIN_SNAPSHOT));
+      appState.urls = { ...DEFAULT_SHEET_URLS };
+
       try {
         const savedPortfolio = localStorage.getItem('gpm_v6_portfolio');
         if (savedPortfolio) appState.portfolio = JSON.parse(savedPortfolio);
@@ -1246,20 +1496,27 @@
       document.getElementById('input-cn-csv-url').value = appState.urls.cnHoldingsCsv;
       document.getElementById('input-us-csv-url').value = appState.urls.usHoldingsCsv;
 
-      document.getElementById('fx-rate-input').addEventListener('change', (e) => {
-        const val = parseFloat(e.target.value);
-        if (!isNaN(val) && val > 0) {
-          appState.portfolio.fxRate = val;
-          document.getElementById('fx-source-tag').textContent = '手动';
-          saveToLocal();
-          renderDashboard();
-          showToast(`汇率已手动微调为 ${val.toFixed(4)}`, 'info');
-        }
-      });
+      if (!listenersBound) {
+        listenersBound = true;
+        document.getElementById('fx-rate-input').addEventListener('change', (e) => {
+          const val = parseFloat(e.target.value);
+          if (!isNaN(val) && val > 0) {
+            appState.portfolio.fxRate = val;
+            document.getElementById('fx-source-tag').textContent = '手动';
+            saveToLocal();
+            renderDashboard();
+            showToast(`汇率已手动微调为 ${val.toFixed(4)}`, 'info');
+          }
+        });
 
-      window.addEventListener('resize', () => {
-        renderCharts(computePortfolioMetrics());
-      });
+        window.addEventListener('resize', () => {
+          if (vaultUnlocked) renderCharts(computePortfolioMetrics());
+        });
+
+        document.addEventListener('visibilitychange', () => {
+          if (vaultUnlocked && !document.hidden && appState.prefs.autoRefresh60s) refreshAllData(false);
+        });
+      }
 
       updateViewTabsUI();
       updatePriceModeUI();
@@ -1271,7 +1528,6 @@
       document.getElementById('tx-toggle-btn').textContent = '展开流水';
       recordNetWorthSnapshot();
       renderNetWorthHistory();
-      document.addEventListener('visibilitychange', () => { if (!document.hidden && appState.prefs.autoRefresh60s) refreshAllData(false); });
 
       // 自动同步网盘 CSV + 腾讯财经实时行情
       refreshAllData(false);
@@ -2803,7 +3059,7 @@
       }, 3400);
     }
 
-    window.addEventListener('DOMContentLoaded', initDashboard);
+    window.addEventListener('DOMContentLoaded', bootstrapLockScreen);
   </script>
 </body>
 </html>
