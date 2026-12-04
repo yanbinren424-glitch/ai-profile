@@ -2,7 +2,9 @@
 <html lang="zh-CN" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+  <meta name="theme-color" content="#070b14" />
+  <meta name="color-scheme" content="dark" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="资产监控台" />
@@ -925,6 +927,129 @@
       color: #fb7185;
     }
 
+
+    /* =========================================================================
+       Design Engineering & iOS PWA 原生质感增强层
+       ========================================================================= */
+    :root {
+      --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+      --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+    }
+
+    html, body {
+      overscroll-behavior: none;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      padding-bottom: calc(56px + env(safe-area-inset-bottom, 0px));
+    }
+
+    body.locked {
+      height: 100dvh;
+    }
+
+    /* iPhone 灵动岛与底部安全区适配 */
+    .top-header {
+      padding-top: env(safe-area-inset-top, 0px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .toast-wrap {
+      bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+    }
+
+    .table-scroll-wrap {
+      overscroll-behavior: contain;
+    }
+
+    /* 消除 300ms 点击延迟与长按误选文字 */
+    button, a, select, [role="button"], .view-tab, .cash-edit-btn, .inline-edit-trigger {
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    /* 统一 Apple 级按压回弹手感与精准过渡属性 */
+    .btn-ctrl, .view-tab, .seg-mini button, .history-ranges button, .lock-submit-btn {
+      transition: transform 140ms var(--ease-out), background-color 160ms var(--ease-out), color 160ms var(--ease-out), border-color 160ms var(--ease-out);
+    }
+
+    .btn-ctrl:active,
+    .view-tab:active,
+    .seg-mini button:active,
+    .history-ranges button:active,
+    .lock-submit-btn:active {
+      transform: scale(0.97);
+    }
+
+    /* 仅在支持精准鼠标悬停的设备上启用 :hover，彻底解决手机点击后高亮卡死 */
+    @media (hover: none) {
+      .btn-ctrl:hover,
+      .view-tab:hover,
+      tr:hover td,
+      tr:hover td.sticky-col,
+      .inline-edit-trigger:hover {
+        background-color: inherit;
+        color: inherit;
+      }
+      .btn-sync:hover { background-color: #059669; }
+    }
+
+    /* 移动端触控屏防 iOS Safari 自动放大输入框 */
+    @media (pointer: coarse) {
+      .fx-input,
+      .search-input,
+      .sort-select,
+      .form-input {
+        font-size: 16px !important;
+      }
+    }
+
+    /* 弹窗自然浮现动画（从 scale(0.95) 入场） */
+    .modal-backdrop {
+      display: flex;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 200ms var(--ease-out);
+    }
+    .modal-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .modal-backdrop > .card {
+      transform: scale(0.95) translateY(6px);
+      opacity: 0;
+      transition: transform 220ms var(--ease-out), opacity 200ms var(--ease-out);
+    }
+    .modal-backdrop.open > .card {
+      transform: scale(1) translateY(0);
+      opacity: 1;
+    }
+
+    /* Toast 轻提示丝滑入场 */
+    @keyframes toastSlideIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.96);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+    .toast-item {
+      animation: toastSlideIn 220ms var(--ease-out) forwards;
+    }
+
+    /* 无障碍减弱动态降级 */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
   </style>
 </head>
 <body class="locked">
