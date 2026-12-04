@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="zh-CN" class="dark">
+<html lang="zh-CN" class="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
-  <meta name="theme-color" content="#070b14" />
-  <meta name="color-scheme" content="dark" />
+  <meta name="theme-color" content="#f5f7fa" />
+  <meta name="color-scheme" content="light dark" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="资产监控台" />
   <title>跨市场资产独立监控台 | A股 & 美股分账户监控</title>
   <style>
@@ -1050,6 +1050,198 @@
         transition-duration: 0.01ms !important;
       }
     }
+
+    /* =========================================================================
+       白天模式 (Apple 金融浅色主题) 与深浅色一键切换支持
+       ========================================================================= */
+    html.light {
+      --bg-page: #f4f6f9;
+      --bg-card: #ffffff;
+      --bg-card-alt: #f8fafc;
+      --bg-input: #f1f5f9;
+      --border-subtle: rgba(15, 23, 42, 0.08);
+      --border-strong: rgba(15, 23, 42, 0.16);
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+    }
+
+    html.light ::-webkit-scrollbar-track { background: #f4f6f9; }
+    html.light ::-webkit-scrollbar-thumb { background: #cbd5e1; }
+
+    html.light .color-up-red { color: #e11d48; }
+    html.light .color-down-green { color: #059669; }
+    html.light .color-neutral { color: #64748b; }
+
+    html.light .badge-up-red {
+      background: rgba(225, 29, 72, 0.1);
+      color: #e11d48;
+      border-color: rgba(225, 29, 72, 0.22);
+    }
+    html.light .badge-down-green {
+      background: rgba(5, 150, 105, 0.1);
+      color: #059669;
+      border-color: rgba(5, 150, 105, 0.22);
+    }
+    html.light .badge-neutral {
+      background: #f1f5f9;
+      color: #475569;
+      border-color: #e2e8f0;
+    }
+
+    html.light .top-header {
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(20px) saturate(180%);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
+      border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+    }
+
+    html.light .main-title { color: #0f172a; }
+    html.light .pill-live { background: rgba(16, 185, 129, 0.12); color: #047857; border-color: rgba(16, 185, 129, 0.3); }
+    html.light .pill-warn { background: rgba(245, 158, 11, 0.14); color: #b45309; border-color: rgba(245, 158, 11, 0.3); }
+    html.light .pill-info { background: rgba(37, 99, 235, 0.1); color: #1d4ed8; border-color: rgba(37, 99, 235, 0.25); }
+    html.light .pill-off { background: #f1f5f9; color: #64748b; border-color: #e2e8f0; }
+
+    html.light .btn-ctrl {
+      background: #ffffff;
+      color: #334155;
+      border-color: #e2e8f0;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    @media (hover: hover) and (pointer: fine) {
+      html.light .btn-ctrl:hover { background: #f8fafc; }
+    }
+    html.light .btn-sync {
+      background: #059669;
+      color: #ffffff;
+      border-color: #059669;
+    }
+
+    html.light .fx-box {
+      background: #ffffff;
+      border-color: #e2e8f0;
+    }
+    html.light .fx-input { color: #0f172a; }
+
+    html.light .view-switcher {
+      background: #e2e8f0;
+      border-color: rgba(15, 23, 42, 0.06);
+    }
+    html.light .view-tab { color: #475569; }
+    @media (hover: hover) and (pointer: fine) {
+      html.light .view-tab:hover { color: #0f172a; }
+    }
+    html.light .view-tab.active-cn,
+    html.light .view-tab.active-us,
+    html.light .view-tab.active-all { color: #ffffff; }
+    html.light .tab-count { background: rgba(255, 255, 255, 0.22); color: inherit; }
+
+    html.light .sub-bar {
+      background: #ffffff;
+      border-color: rgba(15, 23, 42, 0.08);
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+    }
+    html.light .seg-mini {
+      background: #f1f5f9;
+      border-color: #e2e8f0;
+    }
+    html.light .seg-mini button { color: #475569; }
+    html.light .seg-mini button.active { color: #ffffff; }
+
+    html.light .cash-pill {
+      background: #f8fafc;
+      border-color: #e2e8f0;
+    }
+    html.light #cash-pill-CN .cash-edit-btn { color: #0f172a !important; }
+
+    html.light .card {
+      background: #ffffff;
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      box-shadow: 0 4px 18px -4px rgba(15, 23, 42, 0.06);
+    }
+    html.light .chart-title,
+    html.light .kpi-value { color: #0f172a; }
+    html.light #kpi3-main.color-up-red { color: #e11d48; }
+    html.light #kpi3-main.color-down-green { color: #059669; }
+
+    html.light .kpi-row strong { color: #0f172a !important; }
+    html.light .kpi-row[style*="border-top"] { border-top-color: #e2e8f0 !important; }
+
+    html.light .table-toolbar { border-bottom-color: #e2e8f0; }
+    html.light .search-input,
+    html.light .sort-select,
+    html.light .form-input {
+      background: #f8fafc;
+      border-color: #cbd5e1;
+      color: #0f172a;
+    }
+    html.light .table-hint-bar {
+      background: #f8fafc;
+      border-bottom-color: #e2e8f0;
+    }
+
+    html.light th {
+      background: #f8fafc;
+      color: #475569;
+      border-bottom-color: #e2e8f0;
+    }
+    html.light td {
+      border-bottom-color: #f1f5f9;
+      color: #0f172a;
+    }
+    @media (hover: hover) and (pointer: fine) {
+      html.light tr:hover td { background-color: #f8fafc; }
+      html.light tr:hover td.sticky-col { background-color: #f8fafc; }
+    }
+    html.light .sticky-col {
+      background-color: #ffffff;
+      box-shadow: 4px 0 10px -4px rgba(15, 23, 42, 0.08);
+    }
+    html.light th.sticky-col { background-color: #f8fafc; }
+    html.light .cell-main { color: #0f172a; }
+    html.light .cell-main.color-up-red { color: #e11d48; }
+    html.light .cell-main.color-down-green { color: #059669; }
+    html.light .inline-edit-trigger { color: #1e293b; }
+    html.light .progress-track,
+    html.light .analysis-track,
+    html.light .history-ranges {
+      background: #e2e8f0;
+      border-color: #cbd5e1;
+    }
+    html.light .history-ranges button { color: #475569; }
+    html.light .history-ranges button.active { color: #ffffff; }
+
+    html.light .tx-item {
+      background: #f8fafc;
+      border-color: #e2e8f0;
+    }
+    html.light .tx-item strong { color: #0f172a !important; }
+    html.light .tx-item p { color: #334155 !important; }
+
+    html.light .modal-backdrop { background: rgba(15, 23, 42, 0.45); }
+    html.light #bind-modal [style*="border-bottom"],
+    html.light #bind-modal [style*="border-top"] { border-color: #e2e8f0 !important; }
+    html.light #bind-modal label { color: #334155 !important; }
+    html.light #bind-modal [style*="rgba(16,185,129,0.1)"] {
+      background: rgba(16, 185, 129, 0.08) !important;
+      color: #065f46 !important;
+    }
+
+    html.light .lock-screen {
+      background: radial-gradient(circle at top, #e0e7ff 0%, #f4f6f9 68%);
+    }
+    html.light .lock-card {
+      background: rgba(255, 255, 255, 0.96);
+      border-color: rgba(15, 23, 42, 0.1);
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.12);
+    }
+    html.light .lock-card h2 { color: #0f172a !important; }
+    html.light .lock-input {
+      background: #f8fafc;
+      border-color: #cbd5e1;
+      color: #0f172a;
+    }
+    html.light .lock-remember-row { color: #475569; }
   </style>
 </head>
 <body class="locked">
@@ -1126,6 +1318,11 @@
             <input id="fx-rate-input" type="number" step="0.0001" value="6.6541" class="fx-input font-num" />
             <span id="fx-source-tag" style="margin-left:4px;font-size:10px;color:#6b7280;">基准</span>
           </div>
+
+          <button onclick="toggleThemeMode()" id="theme-mode-btn" class="btn-ctrl" title="切换浅色/深色外观">
+            <span id="theme-mode-icon">☀️</span>
+            <span id="theme-mode-text">浅色模式</span>
+          </button>
 
           <button onclick="toggleColorMode()" class="btn-ctrl">
             <span id="color-mode-dot" class="dot" style="background:#f43f5e;"></span>
@@ -1551,12 +1748,38 @@
       document.getElementById('lock-screen-overlay').classList.remove('unlocked');
     }
 
+    function applyThemeMode(mode) {
+      const isLight = mode === 'light';
+      document.documentElement.classList.toggle('light', isLight);
+      document.documentElement.classList.toggle('dark', !isLight);
+      const themeMeta = document.querySelector('meta[name="theme-color"]');
+      if (themeMeta) themeMeta.setAttribute('content', isLight ? '#f4f6f9' : '#070b14');
+      const statusBarMeta = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
+      if (statusBarMeta) statusBarMeta.setAttribute('content', isLight ? 'default' : 'black-translucent');
+      const iconEl = document.getElementById('theme-mode-icon');
+      const textEl = document.getElementById('theme-mode-text');
+      if (iconEl) iconEl.textContent = isLight ? '☀️' : '🌙';
+      if (textEl) textEl.textContent = isLight ? '浅色模式' : '深色模式';
+    }
+
+    function toggleThemeMode() {
+      appState.prefs.themeMode = appState.prefs.themeMode === 'light' ? 'dark' : 'light';
+      applyThemeMode(appState.prefs.themeMode);
+      saveToLocal();
+      if (vaultUnlocked) {
+        renderCharts(computePortfolioMetrics());
+        renderNetWorthHistory();
+      }
+      showToast(appState.prefs.themeMode === 'light' ? '已切换为「浅色模式」' : '已切换为「深色模式」', 'info');
+    }
+
     async function bootstrapLockScreen() {
       const inp = document.getElementById('vault-password-input');
       inp.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') handleManualUnlock();
       });
 
+      try { const p = JSON.parse(localStorage.getItem('gpm_v6_prefs') || '{}'); if (p.themeMode) applyThemeMode(p.themeMode); else applyThemeMode('light'); } catch(e) { applyThemeMode('light'); }
       const savedPwd = localStorage.getItem('gpm_v6_saved_pwd');
       if (savedPwd) {
         inp.value = savedPwd;
@@ -1576,6 +1799,7 @@
         activeView: 'CN',        // 'CN' | 'US' | 'ALL'
         priceMode: 'LIVE',       // 'LIVE' | 'SHEET'
         redUpGreenDown: true,
+        themeMode: 'light',
         autoRefresh60s: true,
         doughnutDim: 'HOLDING',  // 'HOLDING' | 'CATEGORY' | 'MARKET'
         historyRangeDays: 30
@@ -1645,6 +1869,7 @@
 
       updateViewTabsUI();
       updatePriceModeUI();
+      applyThemeMode(appState.prefs.themeMode || 'light');
       updateColorModeUI();
       updateAutoRefreshUI();
       renderDashboard();
@@ -2682,15 +2907,16 @@
       const overlay = document.createElement('div');
       overlay.id = 'inline-edit-popover';
       overlay.className = 'modal-backdrop open';
+      const isLight = document.documentElement.classList.contains('light');
       overlay.innerHTML = `
-        <div class="card" style="width:100%;max-width:320px;padding:18px;border:1px solid #4b5563;">
+        <div class="card" style="width:100%;max-width:320px;padding:18px;border:1px solid ${isLight ? '#cbd5e1' : '#4b5563'};">
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
-            <span style="font-size:13px;font-weight:700;color:#fff;">${title}</span>
+            <span style="font-size:13px;font-weight:700;color:${isLight ? '#0f172a' : '#fff'};">${title}</span>
             <button onclick="document.getElementById('inline-edit-popover').remove()" style="background:none;border:none;color:#9ca3af;font-size:15px;cursor:pointer;">✕</button>
           </div>
           <div>
-            <label style="display:block;font-size:11px;color:#9ca3af;margin-bottom:6px;">${label}</label>
-            <input id="popover-edit-input" type="number" step="any" value="${initialValue}" class="form-input font-num" style="font-size:15px;border-color:#3b82f6;" />
+            <label style="display:block;font-size:11px;color:${isLight ? '#475569' : '#9ca3af'};margin-bottom:6px;">${label}</label>
+            <input id="popover-edit-input" type="number" step="any" value="${initialValue}" class="form-input font-num" style="font-size:16px;border-color:#3b82f6;" />
           </div>
           <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px;">
             <button onclick="document.getElementById('inline-edit-popover').remove()" class="btn-ctrl">取消</button>
@@ -2935,7 +3161,7 @@
         ctx.fillStyle = it.color;
         ctx.fill();
         ctx.lineWidth = 2;
-        ctx.strokeStyle = '#0d1322';
+        ctx.strokeStyle = document.documentElement.classList.contains('light') ? '#ffffff' : '#0d1322';
         ctx.stroke();
         startAngle += sliceAngle;
       });
@@ -2945,7 +3171,7 @@
       ctx.font = '10px -apple-system, sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText('总计资产', cx, cy - 6);
-      ctx.fillStyle = '#ffffff';
+      ctx.fillStyle = document.documentElement.classList.contains('light') ? '#0f172a' : '#ffffff';
       ctx.font = 'bold 12px ui-monospace, monospace';
       ctx.fillText(`${currSym}${fmtNum(total, 0)}`, cx, cy + 11);
 
@@ -2965,14 +3191,14 @@
         ctx.arc(legendX + 4, y - 4, 4, 0, Math.PI * 2);
         ctx.fill();
 
-        ctx.fillStyle = '#e5e7eb';
+        ctx.fillStyle = document.documentElement.classList.contains('light') ? '#1e293b' : '#e5e7eb';
         ctx.font = '11px -apple-system, sans-serif';
         ctx.textAlign = 'left';
         const maxLabelChars = availW < 130 ? 6 : 10;
         const labelStr = it.label.length > maxLabelChars ? it.label.slice(0, maxLabelChars) + '..' : it.label;
         ctx.fillText(labelStr, legendX + 14, y);
 
-        ctx.fillStyle = '#9ca3af';
+        ctx.fillStyle = document.documentElement.classList.contains('light') ? '#64748b' : '#9ca3af';
         ctx.font = '11px ui-monospace, monospace';
         ctx.textAlign = 'right';
         ctx.fillText(`${pct}%`, width - 4, y);
@@ -3031,7 +3257,7 @@
         const yCenter = 6 + idx * rowH + rowH / 2;
 
         // 左侧标的名称
-        ctx.fillStyle = '#d1d5db';
+        ctx.fillStyle = document.documentElement.classList.contains('light') ? '#334155' : '#d1d5db';
         ctx.font = '11px -apple-system, sans-serif';
         ctx.textAlign = 'right';
         const maxChars = width < 400 ? 5 : 8;
@@ -3075,6 +3301,7 @@
     function toggleColorMode() {
       appState.prefs.redUpGreenDown = !appState.prefs.redUpGreenDown;
       saveToLocal();
+      applyThemeMode(appState.prefs.themeMode || 'light');
       updateColorModeUI();
       renderDashboard();
       showToast(`已切换为「${appState.prefs.redUpGreenDown ? '红涨绿跌' : '绿涨红跌'}」`, 'info');
