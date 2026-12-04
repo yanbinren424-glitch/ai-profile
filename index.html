@@ -1242,6 +1242,234 @@
       color: #0f172a;
     }
     html.light .lock-remember-row { color: #475569; }
+
+    /* =========================================================================
+       V4 精简顶栏 · 账号色与盈亏色分离 · 纯白无框层级重塑
+       ========================================================================= */
+    /* 1. 顶栏右侧保持紧凑单行（刷新 / 更多 / 锁定），手机端不再折成两行占首屏 */
+    .header-top-row {
+      flex-wrap: nowrap;
+      gap: 10px;
+    }
+    .brand-group {
+      min-width: 0;
+      flex: 1;
+    }
+    .main-title {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .sub-line {
+      flex-wrap: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .header-actions {
+      display: flex !important;
+      flex-wrap: nowrap !important;
+      width: auto !important;
+      flex-shrink: 0;
+      gap: 6px;
+    }
+
+    /* 「更多」悬浮菜单（带触发点缩放动效） */
+    .more-menu-wrap {
+      position: relative;
+    }
+    .more-dropdown {
+      position: absolute;
+      right: 0;
+      top: calc(100% + 6px);
+      width: 210px;
+      padding: 6px;
+      border-radius: 14px;
+      background: #111827;
+      border: 1px solid rgba(75, 85, 99, 0.7);
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55);
+      transform-origin: top right;
+      transform: scale(0.95);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 160ms var(--ease-out), opacity 140ms var(--ease-out);
+      z-index: 45;
+    }
+    .more-dropdown.open {
+      transform: scale(1);
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .more-item {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 10px;
+      border: none;
+      border-radius: 9px;
+      background: transparent;
+      color: #e5e7eb;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: left;
+      transition: background-color 140ms var(--ease-out), transform 120ms var(--ease-out);
+    }
+    .more-item:active {
+      transform: scale(0.98);
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .more-item:hover { background: rgba(255, 255, 255, 0.08); }
+    }
+    .more-hint {
+      font-size: 11px;
+      font-weight: 400;
+      color: #9ca3af;
+    }
+    .more-divider {
+      height: 1px;
+      margin: 4px 6px;
+      background: rgba(75, 85, 99, 0.45);
+    }
+
+    /* 2. A股账号色改为中性墨色/石板灰，彻底与涨跌红绿分离 */
+    .brand-icon.theme-cn {
+      background: #1e293b;
+      box-shadow: none;
+    }
+    .view-tab.active-cn {
+      background: #1e293b;
+      color: #ffffff;
+      box-shadow: none;
+    }
+    .badge-cn-account {
+      background: rgba(148, 163, 184, 0.16);
+      color: #cbd5e1;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+    }
+
+    /* 3. 浅色模式单独收口：灰底 + 纯白无描边卡片 + 总资产主卡重点突出 */
+    html.light {
+      --bg-page: #f2f4f7;
+      --bg-card: #ffffff;
+      --text-primary: #111827;
+      --text-secondary: #6b7280;
+      --text-muted: #9ca3af;
+    }
+
+    html.light .top-header {
+      background: rgba(242, 244, 247, 0.88);
+      border-bottom: none;
+    }
+
+    html.light .view-switcher {
+      background: #e5e7eb;
+      border: none;
+    }
+
+    html.light .sub-bar {
+      background: #ffffff;
+      border: none;
+      box-shadow: none;
+    }
+
+    /* 普通卡片：纯白、去掉描边和阴影，靠灰底留白建立区块呼吸感 */
+    html.light .card {
+      background: #ffffff;
+      border: none;
+      box-shadow: none;
+    }
+
+    /* 只有第一张「账户总资产」主卡略作重点：更大字号 + 轻柔投影 */
+    html.light .kpi-card.kpi-hero {
+      box-shadow: 0 8px 24px -6px rgba(15, 23, 42, 0.08);
+    }
+    .kpi-card.kpi-hero .kpi-value {
+      font-size: clamp(24px, 6vw, 32px);
+      letter-spacing: -0.025em;
+    }
+
+    html.light .btn-ctrl {
+      background: #ffffff;
+      color: #1f2937;
+      border: none;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+    }
+    html.light .btn-sync {
+      background: #111827;
+      color: #ffffff;
+    }
+    @media (hover: hover) and (pointer: fine) {
+      html.light .btn-sync:hover { background: #1f2937; }
+    }
+    @media (hover: none) {
+      html.light .btn-sync:hover { background: #111827; }
+    }
+
+    html.light .more-dropdown {
+      background: #ffffff;
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      box-shadow: 0 12px 32px -4px rgba(15, 23, 42, 0.14);
+    }
+    html.light .more-item { color: #111827; }
+    @media (hover: hover) and (pointer: fine) {
+      html.light .more-item:hover { background: #f3f4f6; }
+    }
+    html.light .more-hint { color: #6b7280; }
+    html.light .more-divider { background: #f1f5f9; }
+
+    html.light .badge-cn-account {
+      background: #f1f5f9;
+      color: #334155;
+      border: none;
+    }
+    html.light .brand-icon.theme-cn {
+      background: #1e293b;
+    }
+    html.light .view-tab.active-cn {
+      background: #1e293b;
+      color: #ffffff;
+    }
+
+    /* 浅色模式下去掉内部冗余灰底与硬分割线，更通透 */
+    html.light .table-toolbar,
+    html.light .table-hint-bar {
+      background: #ffffff;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    html.light th {
+      background: #f9fafb;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    html.light th.sticky-col {
+      background: #f9fafb;
+    }
+    html.light .sticky-col {
+      box-shadow: 4px 0 10px -6px rgba(15, 23, 42, 0.08);
+    }
+    html.light .tx-item {
+      background: #f9fafb;
+      border: none;
+    }
+    html.light .seg-mini,
+    html.light .cash-pill,
+    html.light .fx-box,
+    html.light .history-ranges {
+      background: #f3f4f6;
+      border: none;
+    }
+    html.light .search-input,
+    html.light .sort-select,
+    html.light .form-input {
+      background: #f3f4f6;
+      border: 1px solid transparent;
+    }
+    html.light .search-input:focus,
+    html.light .form-input:focus {
+      background: #ffffff;
+      border-color: #3b82f6;
+    }
   </style>
 </head>
 <body class="locked">
@@ -1282,58 +1510,29 @@
   <header class="top-header">
     <div class="container header-inner">
       <div class="header-top-row">
-        <!-- 左侧品牌标题与同步状态胶囊 -->
+        <!-- 左侧品牌标题与极简灰字状态行 -->
         <div class="brand-group">
           <div id="brand-icon-box" class="brand-icon theme-cn">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
               <line x1="18" y1="20" x2="18" y2="10"></line>
               <line x1="12" y1="20" x2="12" y2="4"></line>
               <line x1="6" y1="20" x2="6" y2="14"></line>
             </svg>
           </div>
-          <div>
-            <div class="title-line">
-              <h1 id="header-main-title" class="main-title">A股独立监控台 · 银河证券</h1>
-              <span id="sheet-status-badge" class="status-pill pill-info">
-                <span id="sheet-status-dot" class="dot dot-blue"></span>
-                <span id="sheet-status-text">网盘连接中...</span>
-              </span>
-              <span id="quote-status-badge" class="status-pill pill-off">
-                <span id="quote-status-dot" class="dot dot-gray"></span>
-                <span id="quote-status-text">行情连接中...</span>
-              </span>
-            </div>
+          <div style="min-width:0;">
+            <h1 id="header-main-title" class="main-title">A股独立监控台 · 银河证券</h1>
             <div class="sub-line">
-              <span id="market-date-subtitle">底稿基准 2026-11-28 · 人民币 (CNY) 独立核算</span>
-              <span>|</span>
-              <span id="last-refresh-label" class="font-num">同步: 初始化中...</span>
+              <span id="sheet-status-text">网盘连接中...</span>
+              <span>·</span>
+              <span id="quote-status-text">行情连接中...</span>
+              <span>·</span>
+              <span id="last-refresh-label" class="font-num">初始化</span>
             </div>
           </div>
         </div>
 
-        <!-- 右侧快捷操作区 -->
+        <!-- 右侧极简操作栏：仅保留 刷新、更多、锁定 -->
         <div class="header-actions">
-          <div id="fx-control-box" class="fx-box" title="实时 USD/CNY 汇率，支持手动微调">
-            <span style="color:#9ca3af;margin-right:4px;">USD/CNY</span>
-            <input id="fx-rate-input" type="number" step="0.0001" value="6.6541" class="fx-input font-num" />
-            <span id="fx-source-tag" style="margin-left:4px;font-size:10px;color:#6b7280;">基准</span>
-          </div>
-
-          <button onclick="toggleThemeMode()" id="theme-mode-btn" class="btn-ctrl" title="切换浅色/深色外观">
-            <span id="theme-mode-icon">☀️</span>
-            <span id="theme-mode-text">浅色模式</span>
-          </button>
-
-          <button onclick="toggleColorMode()" class="btn-ctrl">
-            <span id="color-mode-dot" class="dot" style="background:#f43f5e;"></span>
-            <span id="color-mode-text">红涨绿跌</span>
-          </button>
-
-          <button onclick="toggleAutoRefresh()" id="auto-refresh-btn" class="btn-ctrl">
-            <span id="auto-refresh-dot" class="dot dot-green dot-pulse"></span>
-            <span id="auto-refresh-text">60s轮询</span>
-          </button>
-
           <button onclick="refreshAllData(true)" class="btn-ctrl btn-sync">
             <svg id="refresh-spin-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
               <path d="M21 2v6h-6"></path>
@@ -1344,16 +1543,37 @@
             <span>刷新</span>
           </button>
 
-          <button onclick="toggleBindModal(true)" class="btn-ctrl">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
-              <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
-            </svg>
-            <span>网盘链接</span>
-          </button>
+          <div class="more-menu-wrap">
+            <button onclick="toggleMoreMenu(event)" id="more-menu-btn" class="btn-ctrl" aria-expanded="false" aria-haspopup="true">
+              <span>更多</span>
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="6 9 12 15 18 9"></polyline>
+              </svg>
+            </button>
+
+            <div id="more-menu-dropdown" class="more-dropdown" role="menu">
+              <button onclick="toggleThemeMode(); closeMoreMenu();" id="theme-mode-btn" class="more-item" role="menuitem">
+                <span><span id="theme-mode-icon" style="margin-right:6px;">☀️</span><span id="theme-mode-text">浅色模式</span></span>
+                <span class="more-hint">切换外观</span>
+              </button>
+              <button onclick="toggleColorMode(); closeMoreMenu();" class="more-item" role="menuitem">
+                <span><span id="color-mode-dot" class="dot" style="background:#f43f5e;margin-right:7px;"></span><span id="color-mode-text">红涨绿跌</span></span>
+                <span class="more-hint">涨跌配色</span>
+              </button>
+              <button onclick="toggleAutoRefresh(); closeMoreMenu();" id="auto-refresh-btn" class="more-item" role="menuitem">
+                <span><span id="auto-refresh-dot" class="dot dot-green dot-pulse" style="margin-right:7px;"></span><span id="auto-refresh-text">60s轮询</span></span>
+                <span class="more-hint">自动刷新</span>
+              </button>
+              <div class="more-divider"></div>
+              <button onclick="closeMoreMenu(); toggleBindModal(true);" class="more-item" role="menuitem">
+                <span>🔗 网盘 CSV 链接</span>
+                <span class="more-hint">数据源</span>
+              </button>
+            </div>
+          </div>
 
           <button onclick="lockVaultNow()" class="btn-ctrl" title="立即锁定页面">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
               <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
               <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
             </svg>
@@ -1396,6 +1616,11 @@
       </div>
 
       <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+        <div id="fx-control-box" class="fx-box hidden" title="实时 USD/CNY 汇率，支持手动微调">
+          <span style="color:var(--text-secondary);margin-right:4px;">USD/CNY</span>
+          <input id="fx-rate-input" type="number" step="0.0001" value="6.6541" class="fx-input font-num" />
+          <span id="fx-source-tag" style="margin-left:4px;font-size:10px;color:var(--text-muted);">基准</span>
+        </div>
         <div id="cash-pill-CN" class="cash-pill">
           <span style="color:#9ca3af;">银河可用现金:</span>
           <button onclick="openCashQuickEdit('CN')" class="cash-edit-btn font-num" style="color:#ffffff;">
@@ -1413,7 +1638,7 @@
 
     <!-- 4 张核心 KPI 指标卡片 -->
     <section class="kpi-grid">
-      <div class="card kpi-card">
+      <div class="card kpi-card kpi-hero">
         <div class="kpi-head">
           <span id="kpi1-title" class="kpi-title">A股账户总资产 (CNY)</span>
           <span id="kpi1-badge" class="kpi-badge badge-up-red">银河证券</span>
@@ -1862,6 +2087,7 @@
           if (vaultUnlocked) renderCharts(computePortfolioMetrics());
         });
 
+        document.addEventListener('click', (e) => { const wrap = document.querySelector('.more-menu-wrap'); if (wrap && !wrap.contains(e.target)) closeMoreMenu(); });
         document.addEventListener('visibilitychange', () => {
           if (vaultUnlocked && !document.hidden && appState.prefs.autoRefresh60s) refreshAllData(false);
         });
@@ -2398,34 +2624,25 @@
     }
 
     function updateStatusPills() {
-      const sheetBadge = document.getElementById('sheet-status-badge');
-      const sheetDot = document.getElementById('sheet-status-dot');
       const sheetText = document.getElementById('sheet-status-text');
-
-      sheetText.textContent = appState.status.sheetMsg;
-      if (appState.status.sheetState === 'synced') {
-        sheetBadge.className = 'status-pill pill-live';
-        sheetDot.className = 'dot dot-green';
-      } else if (appState.status.sheetState === 'error_fallback') {
-        sheetBadge.className = 'status-pill pill-warn';
-        sheetDot.className = 'dot dot-amber';
-      } else {
-        sheetBadge.className = 'status-pill pill-info';
-        sheetDot.className = 'dot dot-blue';
-      }
-
-      const qBadge = document.getElementById('quote-status-badge');
-      const qDot = document.getElementById('quote-status-dot');
       const qText = document.getElementById('quote-status-text');
+      if (sheetText) sheetText.textContent = appState.status.sheetMsg;
+      if (qText) qText.textContent = appState.status.quoteMsg;
+    }
 
-      qText.textContent = appState.status.quoteMsg;
-      if (appState.status.quoteState === 'live' || appState.status.quoteState === 'partial') {
-        qBadge.className = 'status-pill pill-live';
-        qDot.className = 'dot dot-green dot-pulse';
-      } else {
-        qBadge.className = 'status-pill pill-off';
-        qDot.className = 'dot dot-gray';
-      }
+    function toggleMoreMenu(e) {
+      if (e) e.stopPropagation();
+      const dd = document.getElementById('more-menu-dropdown');
+      const btn = document.getElementById('more-menu-btn');
+      const isOpen = dd.classList.toggle('open');
+      if (btn) btn.setAttribute('aria-expanded', String(isOpen));
+    }
+
+    function closeMoreMenu() {
+      const dd = document.getElementById('more-menu-dropdown');
+      const btn = document.getElementById('more-menu-btn');
+      if (dd) dd.classList.remove('open');
+      if (btn) btn.setAttribute('aria-expanded', 'false');
     }
 
     function switchPrimaryView(view) {
@@ -2475,14 +2692,14 @@
       if (view === 'CN') {
         brandBox.className = 'brand-icon theme-cn';
         headerTitle.textContent = 'A股独立监控台 · 银河证券';
-        dateSub.textContent = `更新基准 ${appState.portfolio.cn.updatedAt || '2026-11-28'} · 人民币 (CNY) 独立核算`;
+        if (dateSub) dateSub.textContent = `更新基准 ${appState.portfolio.cn.updatedAt || '2026-11-28'} · 人民币 (CNY) 独立核算`;
         fxBox.classList.add('hidden');
         cashPillCN.classList.remove('hidden');
         cashPillUS.classList.add('hidden');
         txSection.classList.remove('hidden');
 
         document.getElementById('kpi1-title').textContent = 'A股账户总资产 (CNY)';
-        document.getElementById('kpi1-badge').className = 'kpi-badge badge-up-red';
+        document.getElementById('kpi1-badge').className = 'kpi-badge badge-cn-account';
         document.getElementById('kpi1-badge').textContent = '银河证券';
         document.getElementById('kpi1-main').textContent = `¥${fmtNum(m.cnNetAssetCny)}`;
         document.getElementById('kpi1-sub').textContent = `持仓 ¥${fmtNum(m.cnMv)} + 可用现金 ¥${fmtNum(m.cnCash)}`;
@@ -2522,18 +2739,18 @@
         document.getElementById('chart2-title').textContent = 'A股各标的浮动盈亏排行 (CNY)';
         document.getElementById('chart2-sub').textContent = '纯人民币累计盈亏金额对比';
         document.getElementById('holdings-count-badge').textContent = cnCount;
-        document.getElementById('table-dot').style.background = '#f43f5e';
+        document.getElementById('table-dot').style.background = '#334155';
         document.getElementById('table-title').textContent = `A股及场内ETF持仓明细 (${cnCount}只 · CNY)`;
 
         dimSwitcher.innerHTML = `
-          <button onclick="setDoughnutDimension('HOLDING')" class="${appState.prefs.doughnutDim === 'HOLDING' ? 'active' : ''}" style="${appState.prefs.doughnutDim === 'HOLDING' ? 'background:#e11d48;' : ''}">单标的占比</button>
-          <button onclick="setDoughnutDimension('CATEGORY')" class="${appState.prefs.doughnutDim === 'CATEGORY' ? 'active' : ''}" style="${appState.prefs.doughnutDim === 'CATEGORY' ? 'background:#e11d48;' : ''}">ETF vs 个股</button>
+          <button onclick="setDoughnutDimension('HOLDING')" class="${appState.prefs.doughnutDim === 'HOLDING' ? 'active' : ''}" style="${appState.prefs.doughnutDim === 'HOLDING' ? 'background:#334155;' : ''}">单标的占比</button>
+          <button onclick="setDoughnutDimension('CATEGORY')" class="${appState.prefs.doughnutDim === 'CATEGORY' ? 'active' : ''}" style="${appState.prefs.doughnutDim === 'CATEGORY' ? 'background:#334155;' : ''}">ETF vs 个股</button>
         `;
 
       } else if (view === 'US') {
         brandBox.className = 'brand-icon theme-us';
         headerTitle.textContent = '美股独立监控台 · US Account';
-        dateSub.textContent = `更新基准 ${appState.portfolio.us.updatedAt || '2026-11-28'} · 美元 (USD) 原币独立核算`;
+        if (dateSub) dateSub.textContent = `更新基准 ${appState.portfolio.us.updatedAt || '2026-11-28'} · 美元 (USD) 原币独立核算`;
         fxBox.classList.add('hidden');
         cashPillCN.classList.add('hidden');
         cashPillUS.classList.remove('hidden');
@@ -2593,7 +2810,7 @@
       } else {
         brandBox.className = 'brand-icon theme-all';
         headerTitle.textContent = '跨市场全局资产总览';
-        dateSub.textContent = `美股 ${appState.portfolio.us.updatedAt || '2026-11-28'} · 银河A股 ${appState.portfolio.cn.updatedAt || '2026-11-28'}`;
+        if (dateSub) dateSub.textContent = `美股 ${appState.portfolio.us.updatedAt || '2026-11-28'} · 银河A股 ${appState.portfolio.cn.updatedAt || '2026-11-28'}`;
         fxBox.classList.remove('hidden');
         cashPillCN.classList.remove('hidden');
         cashPillUS.classList.remove('hidden');
@@ -2622,7 +2839,7 @@
         document.getElementById('kpi4-badge').textContent = '分市场汇总';
         document.getElementById('kpi4-body').innerHTML = `
           <div class="kpi-row">
-            <span><i class="dot" style="background:#f43f5e;margin-right:5px;"></i>A股净值</span>
+            <span><i class="dot" style="background:#334155;margin-right:5px;"></i>A股净值</span>
             <span><strong style="color:#fff;">¥${fmtNum(m.cnNetAssetCny)}</strong> <small class="${getColorTextClass(m.cnCumPnl)}">(${fmtSigned(m.cnCumPnl, '¥')})</small></span>
           </div>
           <div class="kpi-row">
@@ -2802,7 +3019,7 @@
         const totalPctStr = `${r.pnlPct >= 0 ? '+' : ''}${r.pnlPct.toFixed(2)}%`;
 
         // 第 5 列：持仓市值 / 占比
-        const barColor = isCN ? '#f43f5e' : '#3b82f6';
+        const barColor = isCN ? '#475569' : '#3b82f6';
         const mvSubLine = view === 'ALL'
           ? `${r.sharePct.toFixed(1)}% · ${isCN ? `$${fmtNum(r.mvOrig / fx, 0)}` : `¥${fmtNum(r.mvSortCny, 0)}`}`
           : `占比 ${r.sharePct.toFixed(1)}%`;
@@ -3093,7 +3310,7 @@
             else stockSum += mv;
           });
           items = [
-            { label: '场内ETF底仓', value: etfSum, color: '#f43f5e' },
+            { label: '场内ETF底仓', value: etfSum, color: '#334155' },
             { label: 'A股个股', value: stockSum, color: '#f59e0b' },
             { label: '银河可用现金', value: Math.max(0, m.cnCash), color: '#10b981' }
           ];
@@ -3136,7 +3353,7 @@
           items = top7.map((it, i) => ({ ...it, color: palette[i % palette.length] }));
         } else {
           items = [
-            { label: 'A股持仓市值', value: m.cnMv, color: '#f43f5e' },
+            { label: 'A股持仓市值', value: m.cnMv, color: '#334155' },
             { label: '美股持仓市值', value: m.usMvCny, color: '#3b82f6' },
             { label: '可用现金净额', value: Math.max(0, m.cnCash + m.usCashCny), color: '#10b981' }
           ];
