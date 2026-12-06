@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-title" content="孕周日历" />
   <meta name="theme-color" content="#fff7f5" media="(prefers-color-scheme: light)" />
   <meta name="theme-color" content="#141216" media="(prefers-color-scheme: dark)" />
-  <!-- 内联 SVG 主屏幕图标，添加到 iPhone 桌面即刻拥有精美图标 -->
+  <!-- 内联 SVG 主屏幕图标，添加到 iPhone 桌面即刻拥有圆角爱心图标 -->
   <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23ff886e'/%3E%3Cstop offset='100%25' stop-color='%23e84c30'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23g)'/%3E%3Cpath d='M90 136c-3-2.5-46-35.5-46-66 0-16.5 13-29 29-29 9.5 0 18 4.5 23 11.5C101 45.5 109.5 41 119 41c16 0 29 12.5 29 29 0 30.5-43 63.5-46 66-3.5 3-8.5 3-12 0z' fill='%23fff'/%3E%3C/svg%3E" />
   <title>老婆的孕周日历 · 预产期 2027-05-18</title>
   <script src="https://cdn.tailwindcss.com"></script>
@@ -30,6 +30,11 @@
               500: '#f25c3d',
               600: '#dc4426',
               700: '#b7341b',
+            },
+            peachglass: {
+              400: '#ff7b93',
+              500: '#f45b78',
+              600: '#df4160',
             }
           }
         }
@@ -44,17 +49,38 @@
       --text-primary: #1f1918;
       --text-secondary: #6e5e5b;
       --accent: #f25c3d;
-      --ease-spring: cubic-bezier(0.23, 1, 0.32, 1);
+      --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+
+      /* 40周成长墙：暖木柔桃渐变 */
+      --wall-bg-gradient:
+        radial-gradient(circle at 80% 10%, rgba(255, 178, 160, 0.45) 0%, transparent 62%),
+        radial-gradient(circle at 15% 40%, rgba(255, 224, 200, 0.55) 0%, transparent 60%),
+        linear-gradient(180deg, #fff4ef 0%, #fdebe6 55%, #fff7f4 100%);
+      --wall-card-bg: rgba(255, 255, 255, 0.72);
+      --wall-card-border: rgba(255, 255, 255, 0.9);
+      --wall-card-shadow: 0 12px 30px -8px rgba(186, 86, 68, 0.14);
+      --nav-bg: rgba(255, 255, 255, 0.82);
+      --nav-border: rgba(255, 255, 255, 0.95);
     }
 
     @media (prefers-color-scheme: dark) {
       :root {
         --bg-app: #141216;
-        --bg-card: rgba(31, 28, 35, 0.86);
-        --border-card: rgba(255, 255, 255, 0.08);
+        --bg-card: rgba(31, 28, 35, 0.88);
+        --border-card: rgba(255, 255, 255, 0.09);
         --text-primary: #f6f2f1;
-        --text-secondary: #a89c99;
+        --text-secondary: #b2a6a3;
         --accent: #ff7c61;
+
+        --wall-bg-gradient:
+          radial-gradient(circle at 78% 12%, rgba(164, 62, 76, 0.35) 0%, transparent 68%),
+          radial-gradient(circle at 18% 44%, rgba(118, 52, 62, 0.25) 0%, transparent 60%),
+          linear-gradient(180deg, #1c151b 0%, #161218 56%, #131116 100%);
+        --wall-card-bg: rgba(40, 32, 42, 0.72);
+        --wall-card-border: rgba(255, 210, 200, 0.14);
+        --wall-card-shadow: 0 14px 32px -8px rgba(0, 0, 0, 0.5);
+        --nav-bg: rgba(34, 29, 38, 0.86);
+        --nav-border: rgba(255, 255, 255, 0.14);
       }
     }
 
@@ -71,6 +97,12 @@
       color: var(--text-primary);
       font-family: system-ui, -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
       overscroll-behavior: none;
+      overflow-x: hidden;
+    }
+
+    body.wall-theme {
+      background-image: var(--wall-bg-gradient);
+      background-attachment: fixed;
     }
 
     .tabular-nums {
@@ -81,8 +113,13 @@
       padding-top: max(14px, env(safe-area-inset-top));
     }
 
-    .safe-bottom {
-      padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
+    /* 充足底部安全距离，确保内容永不被底部悬浮导航栏遮挡 */
+    .safe-bottom-nav {
+      padding-bottom: calc(6.5rem + env(safe-area-inset-bottom, 0px));
+    }
+
+    .modal-safe-bottom {
+      padding-bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px));
     }
 
     .glass-card {
@@ -92,11 +129,27 @@
       -webkit-backdrop-filter: blur(18px);
     }
 
+    .wall-glass {
+      background: var(--wall-card-bg);
+      border: 1px solid var(--wall-card-border);
+      box-shadow: var(--wall-card-shadow);
+      backdrop-filter: blur(20px) saturate(180%);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
+    }
+
+    .floating-nav {
+      background: var(--nav-bg);
+      border: 1px solid var(--nav-border);
+      box-shadow: 0 12px 32px -6px rgba(180, 72, 92, 0.24);
+      backdrop-filter: blur(20px) saturate(180%);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
+    }
+
     .pressable {
       touch-action: manipulation;
       user-select: none;
       -webkit-user-select: none;
-      transition: transform 0.18s var(--ease-spring), background-color 0.18s ease, border-color 0.18s ease, opacity 0.18s ease;
+      transition: transform 0.16s var(--ease-out), background-color 0.18s ease, border-color 0.18s ease, opacity 0.18s ease;
     }
 
     .pressable:active {
@@ -106,6 +159,9 @@
     @media (hover: hover) and (pointer: fine) {
       .hover-subtle:hover {
         background-color: rgba(242, 92, 61, 0.08);
+      }
+      .hover-bright:hover {
+        opacity: 1;
       }
     }
 
@@ -120,17 +176,59 @@
       }
     }
 
+    @keyframes currentWeekGlow {
+      0%, 100% {
+        box-shadow: 0 0 0 2px rgba(244, 63, 94, 0.95), 0 0 14px 2px rgba(244, 63, 94, 0.55);
+      }
+      50% {
+        box-shadow: 0 0 0 3px rgba(251, 113, 133, 1), 0 0 22px 5px rgba(244, 63, 94, 0.78);
+      }
+    }
+
     .sheet-enter {
-      animation: sheetSlideUp 0.28s var(--ease-spring) forwards;
+      animation: sheetSlideUp 0.28s var(--ease-out) forwards;
+    }
+
+    .current-week-glow {
+      animation: currentWeekGlow 2.4s ease-in-out infinite;
+    }
+
+    /* 单周 88x88px 3D 黏土图谱裁切相框 */
+    .spotlight-crop-frame {
+      width: 88px;
+      height: 88px;
+      background-repeat: no-repeat;
+      background-size: 800% 500%;
+      transition: background-position 0.26s var(--ease-out);
+    }
+
+    .calendar-day {
+      min-height: 54px;
+    }
+
+    button, input {
+      touch-action: manipulation;
+    }
+
+    body.modal-open {
+      overflow: hidden;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        scroll-behavior: auto !important;
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
     }
   </style>
 </head>
 <body class="antialiased selection:bg-rosewarm-200 selection:text-rosewarm-700">
 
   <!-- 主应用容器 -->
-  <div id="app" class="max-w-md mx-auto min-h-[100dvh] px-4 safe-top safe-bottom flex flex-col gap-3.5">
+  <div id="app" class="max-w-md mx-auto min-h-[100dvh] px-4 safe-top safe-bottom-nav flex flex-col gap-3.5">
 
-    <!-- 顶部标题栏 -->
+    <!-- 顶部栏 -->
     <header class="flex items-center justify-between pt-1">
       <div class="flex items-center gap-2.5">
         <div class="w-9 h-9 rounded-2xl bg-gradient-to-br from-rosewarm-400 to-rosewarm-600 flex items-center justify-center text-white shadow-sm">
@@ -145,15 +243,15 @@
       </div>
 
       <div class="flex items-center gap-2">
-        <!-- 当浏览其他日期时显示“回到今天” -->
+        <!-- 日历页浏览非今日时显示“回到今天” -->
         <button id="backToTodayBtn" type="button"
           class="hidden pressable px-3 py-1.5 rounded-full text-xs font-semibold bg-rosewarm-500 text-white shadow-sm">
           回到今天
         </button>
 
-        <!-- 微调校准按钮（仅当未来医生微调预产期时使用） -->
+        <!-- 微调校准齿轮图标 -->
         <button id="openSettingsBtn" type="button" aria-label="微调校准"
-          class="pressable hover-subtle p-2 rounded-full glass-card opacity-80 hover:opacity-100">
+          class="pressable hover-subtle p-2 rounded-full glass-card opacity-85 hover-bright">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="3"></circle>
             <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
@@ -162,164 +260,292 @@
       </div>
     </header>
 
-    <!-- 核心孕周状态卡片 (Hero Card) -->
-    <section class="glass-card rounded-3xl p-4 shadow-sm relative overflow-hidden">
-      <div class="pointer-events-none absolute -right-10 -top-10 w-36 h-36 rounded-full bg-rosewarm-400/15 blur-2xl"></div>
+    <!-- =======================================================================
+         页面 1：孕期日历（纯净初版风格）
+         ======================================================================= -->
+    <main id="calendarView" class="flex flex-col gap-3.5">
 
-      <!-- 第一行：日期上下文标签 + 孕期阶段 -->
-      <div class="flex items-center justify-between gap-2 mb-2">
-        <div class="flex items-center gap-2">
-          <span id="dateContextBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-rosewarm-500/15 text-rosewarm-600 dark:text-rosewarm-300 tabular-nums">
-            今天
-          </span>
-          <span id="selectedDateText" class="text-xs font-medium opacity-75 tabular-nums">2026年12月6日 周日</span>
-        </div>
-        <span id="trimesterBadge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-black/5 dark:bg-white/10">
-          孕中期
-        </span>
-      </div>
+      <!-- 核心孕周卡片 (Hero Card) -->
+      <section class="glass-card rounded-3xl p-4 shadow-sm relative overflow-hidden">
+        <div class="pointer-events-none absolute -right-10 -top-10 w-36 h-36 rounded-full bg-rosewarm-400/15 blur-2xl"></div>
 
-      <!-- 第二行：大字号孕周 + 倒计时 -->
-      <div class="my-1.5 flex items-baseline justify-between gap-2">
-        <div id="heroGestationDisplay" class="tabular-nums tracking-tight">
-          <!-- 动态渲染：孕 16 周 + 5 天 -->
-        </div>
-        <div class="text-right tabular-nums shrink-0">
-          <div class="text-[11px] opacity-60">距预产期</div>
-          <div id="daysRemainingText" class="text-sm font-bold text-rosewarm-600 dark:text-rosewarm-400">-- 天</div>
-        </div>
-      </div>
-
-      <!-- 第三行：累计天数 + 40周进度条 -->
-      <div class="mt-3">
-        <div class="flex justify-between text-[11px] font-medium opacity-75 tabular-nums mb-1.5">
-          <span id="elapsedDaysText">累计第 117 天 / 共 280 天</span>
-          <span id="progressPercentText">41.8%</span>
-        </div>
-        <div class="w-full h-2 rounded-full bg-black/5 dark:bg-white/10 overflow-hidden">
-          <div id="progressBarFill" class="h-full rounded-full bg-gradient-to-r from-rosewarm-400 to-rosewarm-600 transition-all duration-300" style="width: 41.8%"></div>
-        </div>
-      </div>
-
-      <!-- 第四行：宝宝本周发育尺寸参照（允许完整多行显示，不截断） -->
-      <div class="mt-3 pt-2.5 border-t border-black/5 dark:border-white/10 flex items-start justify-between gap-2.5 text-xs">
-        <div class="flex items-start gap-2 min-w-0 flex-1">
-          <span id="babyFruitEmoji" class="text-lg shrink-0 leading-snug">🍐</span>
-          <span id="babyMilestoneShort" class="opacity-85 font-medium leading-relaxed break-words">正在加载宝宝发育状态...</span>
-        </div>
-        <span id="fullWeekPill" class="hidden shrink-0 px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 mt-0.5">
-          满周整
-        </span>
-      </div>
-    </section>
-
-    <!-- 互动孕期双排日历 -->
-    <section class="glass-card rounded-3xl p-3.5 shadow-sm">
-      <!-- 月份导航与快捷跳转 -->
-      <div class="flex items-center justify-between mb-3 px-0.5">
-        <div class="flex items-center gap-1">
-          <button id="prevMonthBtn" type="button" aria-label="上个月"
-            class="pressable hover-subtle p-2 rounded-xl bg-black/5 dark:bg-white/10">
-            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="15 18 9 12 15 6"></polyline>
-            </svg>
-          </button>
-
-          <button id="monthPickerTrigger" type="button"
-            class="pressable hover-subtle text-base font-bold tabular-nums px-2 py-1 rounded-xl">
-            2026年12月
-          </button>
-          <input id="nativeMonthInput" type="month" class="sr-only" aria-label="选择年月" />
-
-          <button id="nextMonthBtn" type="button" aria-label="下个月"
-            class="pressable hover-subtle p-2 rounded-xl bg-black/5 dark:bg-white/10">
-            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="9 18 15 12 9 6"></polyline>
-            </svg>
-          </button>
-        </div>
-
-        <!-- 快捷月跳转按钮：今天 / 预产期 -->
-        <div class="flex items-center gap-1.5 text-[11px] font-semibold">
-          <button id="jumpTodayMonthBtn" type="button"
-            class="pressable hover-subtle px-2.5 py-1.5 rounded-xl bg-black/5 dark:bg-white/10">
-            本月
-          </button>
-          <button id="jumpEddMonthBtn" type="button"
-            class="pressable px-2.5 py-1.5 rounded-xl bg-rosewarm-500/12 text-rosewarm-600 dark:text-rosewarm-300">
-            预产期
-          </button>
-        </div>
-      </div>
-
-      <!-- 星期表头（周一至周日） -->
-      <div class="grid grid-cols-7 text-center text-[11px] font-semibold opacity-55 mb-1.5">
-        <div>一</div>
-        <div>二</div>
-        <div>三</div>
-        <div>四</div>
-        <div>五</div>
-        <div class="text-rosewarm-500">六</div>
-        <div class="text-rosewarm-500">日</div>
-      </div>
-
-      <!-- 日历格子网格 -->
-      <div id="calendarGrid" class="grid grid-cols-7 gap-1">
-        <!-- JS 动态填充 -->
-      </div>
-
-      <!-- 日历底栏图例 -->
-      <div class="mt-3 pt-2.5 border-t border-black/5 dark:border-white/10 flex items-center justify-between text-[11px] opacity-70 px-1">
-        <div class="flex items-center gap-3">
-          <span class="inline-flex items-center gap-1">
-            <span class="w-2 h-2 rounded-full bg-rosewarm-500"></span>选中日
-          </span>
-          <span class="inline-flex items-center gap-1">
-            <span class="w-2 h-2 rounded-full ring-1 ring-rosewarm-500"></span>今天
-          </span>
-          <span class="inline-flex items-center gap-1">
-            <span class="w-2 h-2 rounded-full bg-amber-500"></span>产检/满周
+        <!-- 顶部：相对日期徽标 + 选中公历日期与星期 + 孕期阶段 -->
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <div class="flex items-center gap-2">
+            <span id="dateContextBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-rosewarm-500/15 text-rosewarm-600 dark:text-rosewarm-300 tabular-nums">
+              今天
+            </span>
+            <span id="selectedDateText" class="text-xs font-medium opacity-75 tabular-nums">2026年12月6日 周日</span>
+          </div>
+          <span id="trimesterBadge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-black/5 dark:bg-white/10">
+            孕中期
           </span>
         </div>
-        <span>点选任意日期</span>
-      </div>
-    </section>
 
-    <!-- 选中日期详情与产检提醒卡片 -->
-    <section class="glass-card rounded-3xl p-4 shadow-sm flex flex-col gap-2.5">
-      <div class="flex items-center justify-between">
-        <h2 class="text-sm font-bold flex items-center gap-1.5">
-          <span>📋</span>
-          <span id="detailCardTitle">今日孕期详情</span>
-        </h2>
-        <span id="detailLmpEddText" class="text-[11px] opacity-65 tabular-nums">第 117 天</span>
-      </div>
-
-      <p id="detailDescription" class="text-xs leading-relaxed opacity-85">
-        正在加载详细说明...
-      </p>
-
-      <!-- 产检窗口提示框 -->
-      <div id="checkupAlertBox" class="hidden rounded-2xl p-3 bg-amber-500/10 border border-amber-500/20 text-xs">
-        <div class="font-bold text-amber-800 dark:text-amber-300 flex items-center gap-1.5 mb-0.5">
-          <span>🩺</span>
-          <span id="checkupTitle">产检参考窗口</span>
+        <!-- 中部：大字号孕周 + 距预产期倒计时 -->
+        <div class="my-1.5 flex items-baseline justify-between gap-2">
+          <div id="heroGestationDisplay" class="tabular-nums tracking-tight"></div>
+          <div class="text-right tabular-nums shrink-0">
+            <div class="text-[11px] opacity-60">距预产期</div>
+            <div id="daysRemainingText" class="text-sm font-bold text-rosewarm-600 dark:text-rosewarm-400">-- 天</div>
+          </div>
         </div>
-        <p id="checkupDetail" class="opacity-85 leading-relaxed"></p>
+
+        <!-- 进度条 -->
+        <div class="mt-3">
+          <div class="flex justify-between text-[11px] font-medium opacity-75 tabular-nums mb-1.5">
+            <span id="elapsedDaysText">累计第 117 天 / 共 280 天</span>
+            <span id="progressPercentText">41.8%</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-black/5 dark:bg-white/10 overflow-hidden">
+            <div id="progressBarFill" class="h-full rounded-full bg-gradient-to-r from-rosewarm-400 to-rosewarm-600 transition-all duration-300" style="width: 41.8%"></div>
+          </div>
+        </div>
+
+        <!-- 底部宝宝发育速览：完整多行换行，严禁截断 -->
+        <div class="mt-3 pt-2.5 border-t border-black/5 dark:border-white/10 flex items-start justify-between gap-2.5 text-xs">
+          <div class="flex items-start gap-2 min-w-0 flex-1">
+            <span id="babyFruitEmoji" class="text-lg shrink-0 leading-snug">🍐</span>
+            <span id="babyMilestoneShort" class="opacity-85 font-medium leading-relaxed break-words">正在加载宝宝发育状态...</span>
+          </div>
+          <span id="fullWeekPill" class="hidden shrink-0 px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 mt-0.5">
+            满周整
+          </span>
+        </div>
+      </section>
+
+      <!-- 互动双排日历卡片 -->
+      <section class="glass-card rounded-3xl p-3.5 shadow-sm">
+        <div class="flex items-center justify-between mb-3 px-0.5">
+          <div class="flex items-center gap-1">
+            <button id="prevMonthBtn" type="button" aria-label="上个月"
+              class="pressable hover-subtle p-2 rounded-xl bg-black/5 dark:bg-white/10">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="15 18 9 12 15 6"></polyline>
+              </svg>
+            </button>
+
+            <button id="monthPickerTrigger" type="button"
+              class="pressable hover-subtle text-base font-bold tabular-nums px-2 py-1 rounded-xl">
+              2026年12月
+            </button>
+            <input id="nativeMonthInput" type="month" class="sr-only" aria-label="选择年月" />
+
+            <button id="nextMonthBtn" type="button" aria-label="下个月"
+              class="pressable hover-subtle p-2 rounded-xl bg-black/5 dark:bg-white/10">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="9 18 15 12 9 6"></polyline>
+              </svg>
+            </button>
+          </div>
+
+          <div class="flex items-center gap-1.5 text-[11px] font-semibold">
+            <button id="jumpTodayMonthBtn" type="button"
+              class="pressable hover-subtle px-2.5 py-1.5 rounded-xl bg-black/5 dark:bg-white/10">
+              本月
+            </button>
+            <button id="jumpEddMonthBtn" type="button"
+              class="pressable px-2.5 py-1.5 rounded-xl bg-rosewarm-500/12 text-rosewarm-600 dark:text-rosewarm-300">
+              预产期
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-7 text-center text-[11px] font-semibold opacity-55 mb-1.5">
+          <div>一</div>
+          <div>二</div>
+          <div>三</div>
+          <div>四</div>
+          <div>五</div>
+          <div class="text-rosewarm-500">六</div>
+          <div class="text-rosewarm-500">日</div>
+        </div>
+
+        <div id="calendarGrid" class="grid grid-cols-7 gap-1"></div>
+
+        <div class="mt-3 pt-2.5 border-t border-black/5 dark:border-white/10 flex items-center justify-between text-[11px] opacity-70 px-1">
+          <div class="flex items-center gap-3">
+            <span class="inline-flex items-center gap-1">
+              <span class="w-2 h-2 rounded-full bg-rosewarm-500"></span>选中日
+            </span>
+            <span class="inline-flex items-center gap-1">
+              <span class="w-2 h-2 rounded-full ring-1 ring-rosewarm-500"></span>今天
+            </span>
+            <span class="inline-flex items-center gap-1">
+              <span class="w-2 h-2 rounded-full bg-amber-500"></span>产检/满周
+            </span>
+          </div>
+          <span>点选任意日期</span>
+        </div>
+      </section>
+
+      <!-- 选中日期详情卡片 -->
+      <section class="glass-card rounded-3xl p-4 shadow-sm flex flex-col gap-2.5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold flex items-center gap-1.5">
+            <span>📋</span>
+            <span id="detailCardTitle">今日孕期详情</span>
+          </h2>
+          <span id="detailLmpEddText" class="text-[11px] opacity-65 tabular-nums">第 117 天</span>
+        </div>
+
+        <p id="detailDescription" class="text-xs leading-relaxed opacity-85">
+          正在加载详细说明...
+        </p>
+
+        <div id="checkupAlertBox" class="hidden rounded-2xl p-3 bg-amber-500/10 border border-amber-500/20 text-xs">
+          <div class="font-bold text-amber-800 dark:text-amber-300 flex items-center gap-1.5 mb-0.5">
+            <span>🩺</span>
+            <span id="checkupTitle">产检参考窗口</span>
+          </div>
+          <p id="checkupDetail" class="opacity-85 leading-relaxed whitespace-pre-line"></p>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- =======================================================================
+         页面 2：40周成长墙（./weeks.jpg 自动定位 + 单周裁切放大镜 + 优雅降级网格）
+         ======================================================================= -->
+    <section id="wallView" class="hidden flex flex-col gap-3.5">
+
+      <!-- 1. 顶部单周毛玻璃聚焦卡 (Spotlight Card) -->
+      <div class="wall-glass rounded-3xl p-4 flex flex-col gap-3">
+        <div class="flex items-start gap-3.5">
+          <!-- 左侧 88x88px 圆角毛玻璃相框 -->
+          <div class="shrink-0 relative">
+            <!-- 当 ./weeks.jpg 加载成功时显示的裁切放大图 -->
+            <div id="spotlightCropBox"
+                 class="hidden spotlight-crop-frame rounded-2xl border-2 border-white/80 dark:border-white/20 shadow-md"></div>
+
+            <!-- 当 ./weeks.jpg 暂未就绪时的优雅降级相框（暖桃渐变 + 水果 Emoji + 周数徽标） -->
+            <div id="spotlightFallbackBox"
+                 class="w-[88px] h-[88px] rounded-2xl bg-gradient-to-br from-rosewarm-100 via-orange-100 to-rose-200 dark:from-rose-950/80 dark:via-rose-900/60 dark:to-amber-950/70 border border-white/80 dark:border-white/15 shadow-inner flex flex-col items-center justify-center relative">
+              <span id="spotlightFallbackEmoji" class="text-4xl leading-none">🍐</span>
+              <span id="spotlightFallbackWeek" class="mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/75 dark:bg-black/35 text-rosewarm-700 dark:text-rosewarm-200 tabular-nums">
+                16周
+              </span>
+            </div>
+          </div>
+
+          <!-- 右侧核心周数与发育指标 -->
+          <div class="min-w-0 flex-1 flex flex-col gap-1">
+            <div class="flex items-center flex-wrap gap-1.5">
+              <h2 id="spotlightWeekTitle" class="text-xl font-extrabold tracking-tight tabular-nums leading-none">第 16 周</h2>
+              <span id="spotlightCurrentBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500 text-white">
+                当前本周
+              </span>
+            </div>
+
+            <div id="spotlightDateRange" class="text-[11px] font-semibold opacity-70 tabular-nums">
+              12月1日 – 12月7日
+            </div>
+
+            <!-- 阶段里程碑胶囊标签 -->
+            <div class="mt-0.5">
+              <span id="spotlightMilestoneTag" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-800 dark:text-amber-300">
+                身上长出毛
+              </span>
+            </div>
+
+            <!-- 参考身长、体重、水果大小 -->
+            <div class="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] font-semibold opacity-85 tabular-nums">
+              <span>身长 <strong id="spotlightLength">13.0 cm</strong></span>
+              <span>体重 <strong id="spotlightWeight">100 g</strong></span>
+              <span id="spotlightSizeText">梨子大小</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 完整发育科普说明（多行完整展示） -->
+        <p id="spotlightFullNote" class="text-xs leading-relaxed opacity-85 pt-2.5 border-t border-black/5 dark:border-white/10">
+          皮下脂肪开始积累，宝宝现在会打嗝、抓握脐带，胎动越来越明显。
+        </p>
+
+        <!-- 底部便捷切换栏：< 上一周 / 回本周 / 下一周 > -->
+        <div class="grid grid-cols-3 gap-2 pt-0.5">
+          <button id="wallPrevWeekBtn" type="button"
+            class="pressable py-2 rounded-2xl bg-black/5 dark:bg-white/10 text-xs font-bold flex items-center justify-center gap-1">
+            <span>&lsaquo;</span><span>上一周</span>
+          </button>
+          <button id="wallResetWeekBtn" type="button"
+            class="pressable py-2 rounded-2xl bg-gradient-to-r from-rosewarm-500 to-peachglass-500 text-white text-xs font-bold shadow-sm">
+            回本周
+          </button>
+          <button id="wallNextWeekBtn" type="button"
+            class="pressable py-2 rounded-2xl bg-black/5 dark:bg-white/10 text-xs font-bold flex items-center justify-center gap-1">
+            <span>下一周</span><span>&rsaquo;</span>
+          </button>
+        </div>
       </div>
+
+      <!-- 2. 主体 1–40 周全景互动成长墙卡片 -->
+      <div class="wall-glass rounded-3xl p-3 flex flex-col gap-2.5">
+        <div class="flex items-center justify-between px-1">
+          <div class="flex items-center gap-1.5">
+            <span class="text-sm font-extrabold">1–40周 全景成长墙</span>
+          </div>
+          <span class="text-[11px] opacity-65">点击任意周放大查看</span>
+        </div>
+
+        <!-- 模式 A：./weeks.jpg 加载成功时的实景图谱 + 5行x8列精准热区 -->
+        <div id="realWallContainer" class="hidden relative w-full rounded-2xl overflow-hidden shadow-md border border-black/10 dark:border-white/10">
+          <img id="realWallImg" alt="1至40周胎儿发育3D黏土图谱" class="w-full h-auto block select-none" />
+          <div id="realWallHotspots" class="absolute inset-0 grid grid-cols-8 grid-rows-5"></div>
+        </div>
+
+        <!-- 模式 B：./weeks.jpg 未就绪时的暖木/柔桃色调 5行x8列高颜值降级成长墙 -->
+        <div id="fallbackWallContainer" class="flex flex-col gap-2">
+          <div id="fallbackWallGrid"
+               class="grid grid-cols-8 gap-1 p-2 rounded-2xl bg-gradient-to-b from-[#8f4432] via-[#7c3828] to-[#692d20] shadow-inner">
+          </div>
+          <p class="text-[11px] text-center opacity-65 leading-relaxed px-2">
+            将 1–40 周图谱命名为 <code class="font-bold">weeks.jpg</code> 上传至 GitHub 同一目录，即可自动启用 3D 黏土实景成长墙
+          </p>
+        </div>
+      </div>
+
     </section>
 
   </div>
 
-  <!-- 微调校准底部抽屉（仅在医生调整预产期时备用） -->
+  <!-- 底部悬浮高透光毛玻璃胶囊导航栏 -->
+  <div class="fixed inset-x-0 bottom-0 z-40 pointer-events-none flex justify-center px-4"
+       style="padding-bottom: max(14px, env(safe-area-inset-bottom));">
+    <nav aria-label="主导航" class="pointer-events-auto floating-nav rounded-full p-1.5 flex items-center gap-1.5">
+      <button id="tabCalendarBtn" type="button"
+        class="pressable px-5 py-2.5 rounded-full bg-gradient-to-r from-rosewarm-500 to-rosewarm-600 text-white text-xs font-bold shadow-sm flex items-center gap-2">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+          <line x1="16" y1="2" x2="16" y2="6"></line>
+          <line x1="8" y1="2" x2="8" y2="6"></line>
+          <line x1="3" y1="10" x2="21" y2="10"></line>
+        </svg>
+        <span>孕期日历</span>
+      </button>
+
+      <button id="tabWallBtn" type="button"
+        class="pressable px-5 py-2.5 rounded-full text-xs font-bold opacity-75 hover-bright flex items-center gap-2">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+          <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+          <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+          <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+        </svg>
+        <span>40周成长墙</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- 底部抽屉：微调孕期基准弹窗 -->
   <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="sheet-enter w-full max-w-md rounded-t-3xl sm:rounded-3xl bg-white dark:bg-[#1f1c23] p-5 safe-bottom shadow-2xl border border-black/5 dark:border-white/10">
+    <div class="sheet-enter w-full max-w-md rounded-t-3xl sm:rounded-3xl bg-white dark:bg-[#1f1c23] p-5 modal-safe-bottom shadow-2xl border border-black/5 dark:border-white/10">
       <div class="flex items-center justify-between mb-4">
         <div>
           <h3 class="text-lg font-bold">微调孕期基准</h3>
-          <p class="text-xs opacity-65">当前已预设 2026-12-06 为孕16周+5天（第117天）</p>
+          <p class="text-xs opacity-65">默认已锁定 2026-12-06 = 孕16周+5天（第117天）</p>
         </div>
-        <button id="closeSettingsBtn" type="button" class="pressable p-2 rounded-full bg-black/5 dark:bg-white/10">
+        <button id="closeSettingsBtn" type="button" aria-label="关闭弹窗" class="pressable p-2 rounded-full bg-black/5 dark:bg-white/10">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
             <line x1="18" y1="6" x2="6" y2="18"></line>
             <line x1="6" y1="6" x2="18" y2="18"></line>
@@ -327,7 +553,6 @@
         </button>
       </div>
 
-      <!-- 模式切换 -->
       <div class="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-black/5 dark:bg-white/10 mb-4 text-xs font-semibold">
         <button type="button" data-mode="edd" class="mode-tab pressable py-2 rounded-xl bg-white dark:bg-zinc-800 shadow-xs text-rosewarm-600 dark:text-rosewarm-400">
           按预产期
@@ -336,23 +561,20 @@
           按末次月经
         </button>
         <button type="button" data-mode="reverse" class="mode-tab pressable py-2 rounded-xl opacity-70">
-          按指定日孕周
+          按今天孕周
         </button>
       </div>
 
-      <!-- 按预产期 -->
       <div id="panel-edd" class="mode-panel flex flex-col gap-2.5">
         <label class="text-xs font-semibold opacity-80">核定预产期 (EDD)</label>
         <input id="inputEdd" type="date" class="w-full px-3.5 py-3 rounded-2xl bg-black/5 dark:bg-white/10 text-base font-semibold tabular-nums outline-none focus:ring-2 focus:ring-rosewarm-500" />
       </div>
 
-      <!-- 按末次月经 -->
       <div id="panel-lmp" class="mode-panel hidden flex flex-col gap-2.5">
         <label class="text-xs font-semibold opacity-80">末次月经起算日 (LMP)</label>
         <input id="inputLmp" type="date" class="w-full px-3.5 py-3 rounded-2xl bg-black/5 dark:bg-white/10 text-base font-semibold tabular-nums outline-none focus:ring-2 focus:ring-rosewarm-500" />
       </div>
 
-      <!-- 按今天孕周反推 -->
       <div id="panel-reverse" class="mode-panel hidden flex flex-col gap-2.5">
         <label class="text-xs font-semibold opacity-80">今天（<span id="reverseTodayLabel" class="tabular-nums"></span>）的孕周</label>
         <div class="grid grid-cols-2 gap-3">
@@ -374,7 +596,7 @@
           保存修改
         </button>
         <button id="resetDefaultBtn" type="button" class="pressable w-full py-2.5 rounded-2xl bg-black/5 dark:bg-white/10 text-xs font-semibold opacity-80">
-          恢复默认基准（2026-12-06 = 16周+5天 / 预产期 2027-05-18）
+          恢复默认基准 2027-05-18
         </button>
       </div>
 
@@ -385,65 +607,67 @@
   <script>
     /**
      * =========================================================================
-     * 精确预设基准：
-     * 2026-12-06 为 孕 16 周 + 5 天（累计第 117 天 = 16 * 7 + 5）
-     * 末次月经起算日 (0周+0天) = 2026-12-06 往前推 117 天 = 2026-08-11
-     * 预产期 (40周+0天 / 第 280 天) = 2026-08-11 往后推 280 天 = 2027-05-18
+     * 核心精准基准（零配置锁定）：
+     * - 2026-12-06 = 孕 16 周 + 5 天（累计第 117 天）
+     * - 末次月经起算日 (LMP / 0周+0天) = 2026-08-11
+     * - 预产期 (EDD / 40周+0天 / 第 280 天) = 2027-05-18
      * =========================================================================
      */
     const DEFAULT_DUE_DATE = "2027-05-18";
     const DEFAULT_TITLE = "老婆的孕周日历";
     const STORAGE_KEY = "wife_pregnancy_tracker_v2";
+    const WALL_IMAGE_URL = "./weeks.jpg";
     const MS_PER_DAY = 24 * 60 * 60 * 1000;
     const FULL_TERM_DAYS = 280;
 
-    // 0 ~ 42 周胎儿发育与大小参照
+    // 0 ~ 42 周完整胎儿发育数据（emoji、水果大小、参考身长、参考体重、图谱里程碑标签、完整科普说明）
     const WEEKLY_MILESTONES = [
-      { emoji: "✨", size: "受精卵准备期", note: "新周期开始，身体正在为迎接小生命做准备。" },
-      { emoji: "✨", size: "卵泡发育期", note: "内膜逐渐增厚，静待受精时刻的到来。" },
-      { emoji: "🌱", size: "受精着床期", note: "精卵结合形成受精卵，正在向宫腔移动并着床。" },
-      { emoji: "🌱", size: "罂粟籽大小 (约0.2cm)", note: "胚胎已着床，羊膜腔开始形成。" },
-      { emoji: "🫘", size: "芝麻粒大小 (约0.4cm)", note: "心脏开始出现原始搏动，神经管开始发育。" },
-      { emoji: "🫐", size: "扁豆大小 (约0.6cm)", note: "B超可见胎心胎芽，面部轮廓初步显现。" },
-      { emoji: "🫐", size: "蓝莓大小 (约1.3cm)", note: "小手小脚开始长出萌芽，大脑发育迅速。" },
-      { emoji: "🍇", size: "覆盆子大小 (约1.6cm)", note: "手指和脚趾出现雏形，胚胎开始轻微活动。" },
-      { emoji: "🍒", size: "樱桃大小 (约2.3cm)", note: "基本器官雏形已具备，正式进入胎儿阶段。" },
-      { emoji: "🍓", size: "草莓大小 (约3.1cm)", note: "关键器官完成初步分化，进入相对稳定的发育期。" },
-      { emoji: "🫒", size: "无花果大小 (约4.1cm)", note: "宝宝开始在羊水里伸展手脚。" },
-      { emoji: "🍋", size: "青柠大小 (约5.4cm)", note: "胎盘已开始接管营养供应，可安排 NT 早期排畸。" },
-      { emoji: "🫛", size: "豌豆荚大小 (约7.4cm)", note: "声带和指纹开始形成，正式步入舒适的孕中期。" },
-      { emoji: "🍋", size: "柠檬大小 (约8.7cm)", note: "宝宝会做皱眉、吸吮手指等可爱的面部表情了。" },
-      { emoji: "🍎", size: "苹果大小 (约10.1cm)", note: "骨骼逐渐变硬，开始在羊水中练习呼吸动作。" },
-      { emoji: "🥑", size: "牛油果大小 (约11.6cm)", note: "眼部和耳朵移到正确位置，部分妈妈已能感到轻微胎动。" },
-      { emoji: "🍐", size: "梨子大小 (约13cm)", note: "皮下脂肪开始积累，宝宝现在会打嗝、抓握脐带，胎动越来越明显。" },
-      { emoji: "🫑", size: "甜椒大小 (约14.2cm)", note: "听力开始发育，宝宝能听到妈妈的心跳和爸爸妈妈说话的声音啦。" },
-      { emoji: "🥭", size: "芒果大小 (约15.3cm)", note: "全身覆盖保护皮肤的胎脂，四肢比例更加协调。" },
-      { emoji: "🍌", size: "香蕉大小 (约25.6cm全长)", note: "孕期正好走过一半！吞咽功能成熟，规律作息逐渐建立。" },
-      { emoji: "🥕", size: "胡萝卜大小 (约26.7cm)", note: "眉毛和眼睑清晰可见，胎动变得非常明显且活泼。" },
-      { emoji: "🌽", size: "玉米棒大小 (约27.8cm)", note: "触觉和味觉进一步发育，准备迎接大排畸超声检查。" },
-      { emoji: "🥭", size: "大木瓜大小 (约28.9cm)", note: "肺部血管开始发育，对外部声音的反应更加敏锐。" },
-      { emoji: "🍈", size: "哈密瓜大小 (约30cm)", note: "内耳平衡系统发育，宝宝能分清自己在羊水里的上下方向。" },
-      { emoji: "🥬", size: "大花椰菜大小 (约34.6cm)", note: "皮肤逐渐变得饱满红润，可安排糖耐量（OGTT）筛查。" },
-      { emoji: "🧅", size: "大紫甘蓝大小 (约35.6cm)", note: "眼睛开始能够睁开和眨动，对强光会有反应。" },
-      { emoji: "🥬", size: "生菜球大小 (约36.6cm)", note: "大脑皮层沟回增加，睡眠和清醒周期更加规律。" },
-      { emoji: "🍆", size: "大茄子大小 (约37.6cm)", note: "正式迈入孕晚期！宝宝已经会做梦了，注意规律数胎动。" },
-      { emoji: "🎃", size: "小南瓜大小 (约38.6cm)", note: "骨骼继续钙化变硬，妈妈要注意补钙和预防下肢水肿。" },
-      { emoji: "🥥", size: "大椰子大小 (约39.9cm)", note: "大脑和神经系统持续高速发育，羊水量达到高峰。" },
-      { emoji: "🍍", size: "菠萝大小 (约41.1cm)", note: "五个感官全部开始工作，正在为出生后的世界做演练。" },
-      { emoji: "🍈", size: "大网纹瓜大小 (约42.4cm)", note: "大部分宝宝已转为头朝下的胎位，可进行小排畸复查。" },
-      { emoji: "🍍", size: "大菠萝大小 (约43.7cm)", note: "免疫系统从母体获得抗体，皮下脂肪让宝宝圆滚滚的。" },
-      { emoji: "🍈", size: "大蜜瓜大小 (约45cm)", note: "肺部和中枢神经系统趋于成熟，注意观察假性宫缩。" },
-      { emoji: "🍈", size: "冬瓜段大小 (约46.2cm)", note: "肾脏已完全发育，肝脏也能处理一些代谢废物了。" },
-      { emoji: "🥬", size: "大白菜大小 (约47.4cm)", note: "开始每周一次的产检和胎心监护，待产包随时准备就绪。" },
-      { emoji: "🍉", size: "小西瓜大小 (约48.6cm)", note: "恭喜足月！宝宝各器官已具备独立在子宫外生存的能力。" },
-      { emoji: "🎃", size: "大南瓜大小 (约49.8cm)", note: "胎儿开始入盆，妈妈呼吸会感觉轻松一些，但尿频可能增加。" },
-      { emoji: "🍉", size: "大西瓜大小 (约50.7cm)", note: "胎脂逐渐脱落，宝宝正在等待发动的最佳时机。" },
-      { emoji: "👶", size: "足月新生儿 (约51cm)", note: "预产期到啦！随时可能迎来与宝宝见面的激动时刻。" },
-      { emoji: "👶", size: "留级观察期 (41周)", note: "超过预产期很常见，遵医嘱加强胎心监护与羊水评估即可。" },
-      { emoji: "👶", size: "催产评估期 (42周)", note: "如仍未发动，医生通常会安排人工干预确保母婴平安。" }
+      { emoji: "✨", size: "受精卵准备期", length: "--", weight: "--", tag: "准备出发", note: "新周期开始，身体正在为迎接小生命做准备。" },
+      { emoji: "✨", size: "卵泡发育期", length: "--", weight: "--", tag: "相遇", note: "内膜逐渐增厚，静待受精时刻的到来。" },
+      { emoji: "🌱", size: "受精着床期", length: "< 0.1 cm", weight: "< 1 g", tag: "相遇", note: "精卵结合形成受精卵，正在向宫腔移动并着床。" },
+      { emoji: "🌱", size: "罂粟籽大小", length: "0.2 cm", weight: "< 1 g", tag: "相遇", note: "胚胎已着床，羊膜腔开始形成。" },
+      { emoji: "🫘", size: "芝麻粒大小", length: "0.4 cm", weight: "< 1 g", tag: "长出胎芽", note: "心脏开始出现原始搏动，神经管开始发育。" },
+      { emoji: "🫐", size: "扁豆大小", length: "0.6 cm", weight: "< 1 g", tag: "长出胎芽", note: "B超可见胎心胎芽，面部轮廓初步显现。" },
+      { emoji: "🫐", size: "蓝莓大小", length: "1.3 cm", weight: "1 g", tag: "长出胎芽", note: "小手小脚开始长出萌芽，大脑发育迅速。" },
+      { emoji: "🍇", size: "覆盆子大小", length: "1.6 cm", weight: "1.5 g", tag: "长出胎心", note: "手指和脚趾出现雏形，胚胎开始轻微活动。" },
+      { emoji: "🍒", size: "樱桃大小", length: "2.3 cm", weight: "2 g", tag: "长出胎心", note: "基本器官雏形已具备，正式进入胎儿阶段。" },
+      { emoji: "🍓", size: "草莓大小", length: "3.1 cm", weight: "4 g", tag: "长成小小人型", note: "关键器官完成初步分化，进入相对稳定的发育期。" },
+      { emoji: "🫒", size: "无花果大小", length: "4.1 cm", weight: "7 g", tag: "长成小小人型", note: "宝宝开始在羊水里伸展手脚。" },
+      { emoji: "🍋", size: "青柠大小", length: "5.4 cm", weight: "14 g", tag: "长成小小人型", note: "胎盘已开始接管营养供应，可安排 NT 早期排畸。" },
+      { emoji: "🫛", size: "豌豆荚大小", length: "7.4 cm", weight: "23 g", tag: "NT检查", note: "声带和指纹开始形成，正式步入舒适的孕中期。" },
+      { emoji: "🍋", size: "柠檬大小", length: "8.7 cm", weight: "43 g", tag: "NT检查", note: "宝宝会做皱眉、吸吮手指等可爱的面部表情了。" },
+      { emoji: "🍎", size: "苹果大小", length: "10.1 cm", weight: "70 g", tag: "身上长出毛", note: "骨骼逐渐变硬，开始在羊水中练习呼吸动作。" },
+      { emoji: "🥑", size: "牛油果大小", length: "11.6 cm", weight: "85 g", tag: "身上长出毛", note: "眼部和耳朵移到正确位置，部分妈妈已能感到轻微胎动。" },
+      { emoji: "🍐", size: "梨子大小", length: "13.0 cm", weight: "100 g", tag: "身上长出毛", note: "皮下脂肪开始积累，宝宝现在会打嗝、抓握脐带，胎动越来越明显。" },
+      { emoji: "🫑", size: "甜椒大小", length: "14.2 cm", weight: "140 g", tag: "手指甲长出", note: "听力开始发育，宝宝能听到妈妈的心跳和爸爸妈妈说话的声音啦。" },
+      { emoji: "🥭", size: "芒果大小", length: "15.3 cm", weight: "190 g", tag: "手指甲长出", note: "全身覆盖保护皮肤的胎脂，四肢比例更加协调。" },
+      { emoji: "🍌", size: "香蕉大小", length: "25.6 cm", weight: "240 g", tag: "有眉毛和头发了", note: "孕期正好走过一半！吞咽功能成熟，规律作息逐渐建立。" },
+      { emoji: "🥕", size: "胡萝卜大小", length: "26.7 cm", weight: "300 g", tag: "有眉毛和头发了", note: "眉毛和眼睑清晰可见，胎动变得非常明显且活泼。" },
+      { emoji: "🌽", size: "玉米棒大小", length: "27.8 cm", weight: "360 g", tag: "学会吞咽了", note: "触觉和味觉进一步发育，准备迎接大排畸超声检查。" },
+      { emoji: "🥭", size: "大木瓜大小", length: "28.9 cm", weight: "430 g", tag: "学会吞咽了", note: "肺部血管开始发育，对外部声音的反应更加敏锐。" },
+      { emoji: "🍈", size: "哈密瓜大小", length: "30.0 cm", weight: "500 g", tag: "手能握成拳头", note: "内耳平衡系统发育，宝宝能分清自己在羊水里的上下方向。" },
+      { emoji: "🥬", size: "大花椰菜大小", length: "34.6 cm", weight: "600 g", tag: "手能握成拳头", note: "皮肤逐渐变得饱满红润，可安排糖耐量（OGTT）筛查。" },
+      { emoji: "🧅", size: "大紫甘蓝大小", length: "35.6 cm", weight: "660 g", tag: "味蕾正在形成", note: "眼睛开始能够睁开和眨动，对强光会有反应。" },
+      { emoji: "🥬", size: "生菜球大小", length: "36.6 cm", weight: "760 g", tag: "味蕾正在形成", note: "大脑皮层沟回增加，睡眠和清醒周期更加规律。" },
+      { emoji: "🍆", size: "大茄子大小", length: "37.6 cm", weight: "875 g", tag: "能听到声音", note: "正式迈入孕晚期！宝宝已经会做梦了，注意规律数胎动。" },
+      { emoji: "🎃", size: "小南瓜大小", length: "38.6 cm", weight: "1.0 kg", tag: "能听到声音", note: "骨骼继续钙化变硬，妈妈要注意补钙和预防下肢水肿。" },
+      { emoji: "🥥", size: "大椰子大小", length: "39.9 cm", weight: "1.15 kg", tag: "能睁开眼睛", note: "大脑和神经系统持续高速发育，羊水量达到高峰。" },
+      { emoji: "🍍", size: "菠萝大小", length: "41.1 cm", weight: "1.3 kg", tag: "能睁开眼睛", note: "五个感官全部开始工作，正在为出生后的世界做演练。" },
+      { emoji: "🥥", size: "椰子大小", length: "42.4 cm", weight: "1.5 kg", tag: "长到椰子大小了", note: "大部分宝宝已转为头朝下的胎位，可进行小排畸复查。" },
+      { emoji: "🍍", size: "大菠萝大小", length: "43.7 cm", weight: "1.7 kg", tag: "长到椰子大小了", note: "免疫系统从母体获得抗体，皮下脂肪让宝宝圆滚滚的。" },
+      { emoji: "🍈", size: "大蜜瓜大小", length: "45.0 cm", weight: "1.9 kg", tag: "开始把头朝下", note: "肺部和中枢神经系统趋于成熟，注意观察假性宫缩。" },
+      { emoji: "🍈", size: "冬瓜段大小", length: "46.2 cm", weight: "2.15 kg", tag: "开始把头朝下", note: "肾脏已完全发育，肝脏也能处理一些代谢废物了。" },
+      { emoji: "🥬", size: "大白菜大小", length: "47.4 cm", weight: "2.4 kg", tag: "逐步发育成熟", note: "开始每周一次的产检和胎心监护，待产包随时准备就绪。" },
+      { emoji: "🍉", size: "小西瓜大小", length: "48.6 cm", weight: "2.6 kg", tag: "逐步发育成熟", note: "已接近足月阶段，继续关注胎动并按时产检。" },
+      { emoji: "🎃", size: "大南瓜大小", length: "49.8 cm", weight: "2.85 kg", tag: "基本发育成熟", note: "胎儿开始入盆，妈妈呼吸会感觉轻松一些，但尿频可能增加。" },
+      { emoji: "🍉", size: "大西瓜大小", length: "50.7 cm", weight: "3.1 kg", tag: "基本发育成熟", note: "胎脂逐渐脱落，宝宝正在等待发动的最佳时机。" },
+      { emoji: "👶", size: "足月新生儿", length: "51.0 cm", weight: "3.3 kg", tag: "基本发育成熟", note: "胎毛基本褪去，各个器官已完全具备适应宫外生活的能力。" },
+      { emoji: "👶", size: "预产期满40周", length: "51.2 cm", weight: "3.4 kg", tag: "基本发育成熟", note: "预产期到啦！随时可能迎来与宝宝见面的激动时刻。" },
+      { emoji: "👶", size: "留级观察期", length: "51.5 cm", weight: "3.5 kg", tag: "留级观察", note: "超过预产期很常见，遵医嘱加强胎心监护与羊水评估即可。" },
+      { emoji: "👶", size: "催产评估期", length: "51.8 cm", weight: "3.6 kg", tag: "催产评估", note: "如仍未发动，医生通常会安排人工干预确保母婴平安。" }
     ];
 
-    // 关键产检参考窗口
+    // 常见产检参考窗口
     const PRENATAL_CHECKUPS = [
       { minWeek: 11, maxWeek: 13, title: "建档 & NT 颈项透明层检查", desc: "孕 11–13 周+6 是 NT 排畸黄金窗口，并办理母子健康手册建档。" },
       { minWeek: 15, maxWeek: 20, title: "唐氏筛查 / 无创 DNA (NIPT)", desc: "孕 15–20 周进行中孕期血清学唐筛，或根据医嘱进行无创产前基因检测。" },
@@ -451,11 +675,11 @@
       { minWeek: 24, maxWeek: 28, title: "妊娠期糖尿病筛查 (OGTT 糖耐)", desc: "孕 24–28 周需空腹进行 75g 口服葡萄糖耐量试验，筛查妊娠期血糖。" },
       { minWeek: 30, maxWeek: 32, title: "晚孕期“小排畸”超声 & 胎位评估", desc: "孕 30–32 周评估胎儿生长发育速度、胎位、胎盘成熟度及羊水量。" },
       { minWeek: 35, maxWeek: 36, title: "GBS 筛查 & 每周胎心监护开始", desc: "孕 35–37 周进行 B 族链球菌筛查，36 周起通常转为每周一次产检与胎心监护。" },
-      { minWeek: 37, maxWeek: 39, title: "满 37 周正式足月 · 待产准备", desc: "宝宝已足月随时可能发动，请确保待产包、身份证与母子健康手册放在随手可拿处。" },
-      { minWeek: 40, maxWeek: 40, title: "预产期当天 (2027年5月18日)", desc: "今天是满 40 周预产期，密切留意规律宫缩、见红或破水信号。" }
+      { minWeek: 37, maxWeek: 39, title: "孕 37–39 周 · 足月待产准备", desc: "已进入足月范围，请按医生安排产检并准备好待产包。" },
+      { minWeek: 40, maxWeek: 40, title: "预产期当天", desc: "今天是满 40 周预产期，密切留意规律宫缩、见红或破水信号。" }
     ];
 
-    // 严格本地年月日解析，避免 UTC 时区偏差
+    // 严格本地年月日计算（中午 12:00），彻底避免 UTC 时区偏差
     function parseLocalDate(dateStr) {
       if (!dateStr || typeof dateStr !== "string") return null;
       const parts = dateStr.split("-").map(Number);
@@ -473,6 +697,14 @@
     function formatChineseDate(date) {
       const weekNames = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
       return `${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}日 ${weekNames[date.getDay()]}`;
+    }
+
+    function formatShortMonthDay(date) {
+      return `${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}日`;
+    }
+
+    function formatMD(date) {
+      return `${date.getMonth() + 1}月${date.getDate()}日`;
     }
 
     function addDays(date, days) {
@@ -500,10 +732,12 @@
       selectedDate: getTodayLocal(),
       viewYear: getTodayLocal().getFullYear(),
       viewMonth: getTodayLocal().getMonth(),
+      activePage: "calendar",
+      wallWeek: 16,
+      wallImageReady: false,
       activeTab: "edd"
     };
 
-    // 读取本地微调覆盖（若有）
     function loadConfig() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
@@ -514,7 +748,7 @@
           }
         }
       } catch (e) {
-        console.warn("读取本地微调配置失败，使用预设默认值:", e);
+        console.warn("读取本地配置失败:", e);
       }
     }
 
@@ -526,7 +760,6 @@
       }
     }
 
-    // 核心孕期计算：2026-12-06 距 2026-08-11 正好 117 天 = 16 周 + 5 天
     function calcGestation(targetDate, eddDate) {
       const lmpDate = addDays(eddDate, -FULL_TERM_DAYS);
       const elapsedDays = diffDays(targetDate, lmpDate);
@@ -547,11 +780,8 @@
       const weeks = Math.floor(elapsedDays / 7);
       const days = elapsedDays % 7;
       let trimester = "孕早期";
-      if (weeks >= 28) {
-        trimester = "孕晚期";
-      } else if (weeks >= 13) {
-        trimester = "孕中期";
-      }
+      if (weeks >= 28) trimester = "孕晚期";
+      else if (weeks >= 13) trimester = "孕中期";
 
       const percent = Math.min(100, Math.max(0, (elapsedDays / FULL_TERM_DAYS) * 100));
 
@@ -566,21 +796,95 @@
       };
     }
 
-    function getCheckupForWeek(weeks) {
-      return PRENATAL_CHECKUPS.find(c => weeks >= c.minWeek && weeks <= c.maxWeek) || null;
+    function getCheckupsForWeek(weeks) {
+      return PRENATAL_CHECKUPS.filter(c => weeks >= c.minWeek && weeks <= c.maxWeek);
     }
 
-    // 渲染主页面
+    function getClampedCurrentWallWeek(eddDate) {
+      const todayG = calcGestation(state.today, eddDate);
+      return Math.min(40, Math.max(1, todayG.weeks || 1));
+    }
+
+    /**
+     * =========================================================================
+     * 检测同目录 ./weeks.jpg 是否可用（无裂图、无占位字、自动优雅降级）
+     * =========================================================================
+     */
+    function probeWallImage() {
+      const tester = new Image();
+      tester.onload = () => {
+        if (tester.naturalWidth > 0 && tester.naturalHeight > 0) {
+          state.wallImageReady = true;
+          document.getElementById("realWallImg").src = WALL_IMAGE_URL;
+          document.getElementById("spotlightCropBox").style.backgroundImage = `url('${WALL_IMAGE_URL}')`;
+          if (state.activePage === "wall") {
+            renderWallView(parseLocalDate(state.eddStr) || parseLocalDate(DEFAULT_DUE_DATE));
+          }
+        }
+      };
+      tester.onerror = () => {
+        state.wallImageReady = false;
+      };
+      tester.src = WALL_IMAGE_URL;
+    }
+
+    /**
+     * =========================================================================
+     * 底部悬浮导航切换
+     * =========================================================================
+     */
+    function switchPage(page) {
+      state.activePage = page;
+      const calView = document.getElementById("calendarView");
+      const wallView = document.getElementById("wallView");
+      const calBtn = document.getElementById("tabCalendarBtn");
+      const wallBtn = document.getElementById("tabWallBtn");
+      const backBtn = document.getElementById("backToTodayBtn");
+
+      if (page === "calendar") {
+        document.body.classList.remove("wall-theme");
+        calView.classList.remove("hidden");
+        wallView.classList.add("hidden");
+
+        calBtn.className = "pressable px-5 py-2.5 rounded-full bg-gradient-to-r from-rosewarm-500 to-rosewarm-600 text-white text-xs font-bold shadow-sm flex items-center gap-2";
+        wallBtn.className = "pressable px-5 py-2.5 rounded-full text-xs font-bold opacity-75 hover-bright flex items-center gap-2";
+
+        renderAll();
+      } else {
+        document.body.classList.add("wall-theme");
+        calView.classList.add("hidden");
+        wallView.classList.remove("hidden");
+        backBtn.classList.add("hidden");
+
+        wallBtn.className = "pressable px-5 py-2.5 rounded-full bg-gradient-to-r from-rosewarm-500 to-peachglass-500 text-white text-xs font-bold shadow-sm flex items-center gap-2";
+        calBtn.className = "pressable px-5 py-2.5 rounded-full text-xs font-bold opacity-75 hover-bright flex items-center gap-2";
+
+        const eddDate = parseLocalDate(state.eddStr) || parseLocalDate(DEFAULT_DUE_DATE);
+        renderWallView(eddDate);
+      }
+
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    /**
+     * =========================================================================
+     * 渲染页面 1：「孕期日历」
+     * =========================================================================
+     */
     function renderAll() {
       state.today = getTodayLocal();
       const eddDate = parseLocalDate(state.eddStr) || parseLocalDate(DEFAULT_DUE_DATE);
 
       document.getElementById("headerTitle").textContent = state.title;
-      document.getElementById("headerSubtitle").textContent = `预产期 ${formatChineseDate(eddDate).split(" ")[0]}`;
+      document.getElementById("headerSubtitle").textContent = `预产期 ${formatShortMonthDay(eddDate)}`;
 
       renderHeroCard(eddDate);
       renderCalendar(eddDate);
       renderDetailCard(eddDate);
+
+      if (state.activePage === "wall") {
+        renderWallView(eddDate);
+      }
     }
 
     function renderHeroCard(eddDate) {
@@ -588,27 +892,17 @@
       const diffFromToday = diffDays(sel, state.today);
       const isToday = diffFromToday === 0;
 
-      // 回到今天按钮
       const backBtn = document.getElementById("backToTodayBtn");
-      if (isToday) {
-        backBtn.classList.add("hidden");
-      } else {
-        backBtn.classList.remove("hidden");
+      if (state.activePage === "calendar") {
+        backBtn.classList.toggle("hidden", isToday);
       }
 
-      // 日期相对徽标
       const contextBadge = document.getElementById("dateContextBadge");
-      if (isToday) {
-        contextBadge.textContent = "今天";
-      } else if (diffFromToday === 1) {
-        contextBadge.textContent = "明天";
-      } else if (diffFromToday === -1) {
-        contextBadge.textContent = "昨天";
-      } else if (diffFromToday > 1) {
-        contextBadge.textContent = `${diffFromToday} 天后`;
-      } else {
-        contextBadge.textContent = `${Math.abs(diffFromToday)} 天前`;
-      }
+      if (isToday) contextBadge.textContent = "今天";
+      else if (diffFromToday === 1) contextBadge.textContent = "明天";
+      else if (diffFromToday === -1) contextBadge.textContent = "昨天";
+      else if (diffFromToday > 1) contextBadge.textContent = `${diffFromToday} 天后`;
+      else contextBadge.textContent = `${Math.abs(diffFromToday)} 天前`;
 
       document.getElementById("selectedDateText").textContent = formatChineseDate(sel);
 
@@ -631,34 +925,28 @@
           <span class="text-base font-bold opacity-85">天</span>
         `;
         if (g.days === 0 && g.weeks > 0) {
-          fullWeekPill.textContent = `满 ${g.weeks} 周整 🎉`;
+          fullWeekPill.textContent = `满 ${g.weeks} 周整`;
           fullWeekPill.classList.remove("hidden");
         } else {
           fullWeekPill.classList.add("hidden");
         }
       }
 
-      // 距预产期倒计时
       const remainingEl = document.getElementById("daysRemainingText");
-      if (g.remainingDays > 0) {
-        remainingEl.textContent = `还有 ${g.remainingDays} 天`;
-      } else if (g.remainingDays === 0) {
-        remainingEl.textContent = `预产期当天 🎉`;
-      } else {
-        remainingEl.textContent = `超预产期 ${Math.abs(g.remainingDays)} 天`;
-      }
+      if (g.remainingDays > 0) remainingEl.textContent = `还有 ${g.remainingDays} 天`;
+      else if (g.remainingDays === 0) remainingEl.textContent = `预产期当天`;
+      else remainingEl.textContent = `超预产期 ${Math.abs(g.remainingDays)} 天`;
 
-      // 累计天数与进度条
       const safeElapsed = Math.max(0, g.elapsedDays);
       document.getElementById("elapsedDaysText").textContent = `累计第 ${safeElapsed} 天 / 共 280 天`;
       document.getElementById("progressPercentText").textContent = `${g.percent.toFixed(1)}%`;
       document.getElementById("progressBarFill").style.width = `${g.percent}%`;
 
-      // 宝宝大小速览
       const milestoneIdx = Math.min(WEEKLY_MILESTONES.length - 1, Math.max(0, g.weeks));
       const info = WEEKLY_MILESTONES[milestoneIdx];
       document.getElementById("babyFruitEmoji").textContent = info.emoji;
-      document.getElementById("babyMilestoneShort").textContent = `${info.size} · ${info.note}`;
+      const lenSuffix = info.length !== "--" ? ` (约${info.length})` : "";
+      document.getElementById("babyMilestoneShort").textContent = `${info.size}${lenSuffix} · ${info.note}`;
     }
 
     function renderCalendar(eddDate) {
@@ -696,49 +984,34 @@
 
         const g = calcGestation(cellDate, eddDate);
         const isFullWeek = g.status !== "before" && g.days === 0 && g.weeks > 0;
-        const hasCheckup = g.status !== "before" && g.days === 0 && getCheckupForWeek(g.weeks) !== null;
+        const hasCheckup = g.status !== "before" && g.days === 0 && getCheckupsForWeek(g.weeks).length > 0;
 
         let subLabel = "";
-        if (isEdd) {
-          subLabel = "预产期";
-        } else if (g.status === "before") {
-          subLabel = "备孕";
-        } else if (g.days === 0) {
-          subLabel = `满${g.weeks}周`;
-        } else {
-          subLabel = `${g.weeks}w+${g.days}`;
-        }
+        if (isEdd) subLabel = "预产期";
+        else if (g.status === "before") subLabel = "备孕";
+        else if (g.days === 0) subLabel = `满${g.weeks}周`;
+        else subLabel = `${g.weeks}w+${g.days}`;
 
         const btn = document.createElement("button");
         btn.type = "button";
         btn.setAttribute("aria-label", `${year}年${month + 1}月${day}日，${subLabel}`);
 
         let baseClasses = "pressable relative flex flex-col items-center justify-center py-1.5 px-0.5 rounded-2xl tabular-nums border ";
+        if (isSelected) baseClasses += "bg-rosewarm-500 text-white border-rosewarm-500 shadow-sm font-bold ";
+        else if (isToday) baseClasses += "bg-rosewarm-500/12 border-rosewarm-500 text-rosewarm-700 dark:text-rosewarm-300 font-bold ";
+        else if (isEdd) baseClasses += "bg-amber-500/15 border-amber-500/40 text-amber-800 dark:text-amber-300 font-semibold ";
+        else baseClasses += "hover-subtle border-transparent ";
 
-        if (isSelected) {
-          baseClasses += "bg-rosewarm-500 text-white border-rosewarm-500 shadow-sm font-bold ";
-        } else if (isToday) {
-          baseClasses += "bg-rosewarm-500/12 border-rosewarm-500 text-rosewarm-700 dark:text-rosewarm-300 font-bold ";
-        } else if (isEdd) {
-          baseClasses += "bg-amber-500/15 border-amber-500/40 text-amber-800 dark:text-amber-300 font-semibold ";
-        } else {
-          baseClasses += "hover-subtle border-transparent ";
-        }
-
-        btn.className = baseClasses;
+        btn.className = baseClasses + " calendar-day ";
 
         const dotHtml = (hasCheckup || isFullWeek) && !isSelected
           ? `<span class="absolute top-1 right-1 w-1.5 h-1.5 rounded-full ${hasCheckup ? 'bg-amber-500' : 'bg-rosewarm-400'}"></span>`
           : "";
 
         let subClasses = "text-[10px] leading-tight mt-0.5 tracking-tighter truncate max-w-full ";
-        if (isSelected) {
-          subClasses += "text-white/95 font-semibold";
-        } else if (isEdd || isFullWeek) {
-          subClasses += "text-rosewarm-600 dark:text-rosewarm-400 font-bold";
-        } else {
-          subClasses += "opacity-65";
-        }
+        if (isSelected) subClasses += "text-white/95 font-semibold";
+        else if (isEdd || isFullWeek) subClasses += "text-rosewarm-600 dark:text-rosewarm-400 font-bold";
+        else subClasses += "opacity-65";
 
         btn.innerHTML = `
           ${dotHtml}
@@ -779,23 +1052,174 @@
 
       const milestoneIdx = Math.min(WEEKLY_MILESTONES.length - 1, Math.max(0, g.weeks));
       const info = WEEKLY_MILESTONES[milestoneIdx];
+      const lenSuffix = info.length !== "--" ? `（约${info.length}）` : "";
 
-      descEl.textContent = `${formatChineseDate(sel)} 是孕期累计第 ${g.elapsedDays} 天（孕 ${g.weeks} 周 + ${g.days} 天，${g.trimester}）。此时宝宝约为${info.size}，${info.note}`;
+      descEl.textContent = `${formatChineseDate(sel)} 是孕期累计第 ${g.elapsedDays} 天（孕 ${g.weeks} 周 + ${g.days} 天，${g.trimester}）。此时宝宝约为${info.size}${lenSuffix}，${info.note}`;
 
-      const checkup = getCheckupForWeek(g.weeks);
-      if (checkup) {
-        document.getElementById("checkupTitle").textContent = `产检参考（孕${checkup.minWeek}–${checkup.maxWeek}周）：${checkup.title}`;
-        document.getElementById("checkupDetail").textContent = checkup.desc;
+      const checkups = getCheckupsForWeek(g.weeks);
+      if (checkups.length) {
+        document.getElementById("checkupTitle").textContent = `孕${g.weeks}周产检参考`;
+        document.getElementById("checkupDetail").textContent = checkups.map(c => `${c.title}：${c.desc}`).join("\n\n");
         checkupBox.classList.remove("hidden");
       } else {
         checkupBox.classList.add("hidden");
       }
     }
 
-    // 校准弹窗交互
+    /**
+     * =========================================================================
+     * 渲染页面 2：「40周成长墙」
+     * =========================================================================
+     */
+    function renderWallView(eddDate) {
+      const lmpDate = addDays(eddDate, -FULL_TERM_DAYS);
+      const actualCurrentWeek = getClampedCurrentWallWeek(eddDate);
+      const w = Math.min(40, Math.max(1, state.wallWeek));
+      state.wallWeek = w;
+
+      const info = WEEKLY_MILESTONES[w] || WEEKLY_MILESTONES[16];
+      const weekStart = addDays(lmpDate, w * 7);
+      const weekEnd = addDays(weekStart, 6);
+      const isRealCurrent = w === actualCurrentWeek;
+
+      // 1. 顶部单周聚焦卡：相框裁切 or 优雅降级
+      const cropBox = document.getElementById("spotlightCropBox");
+      const fallbackBox = document.getElementById("spotlightFallbackBox");
+
+      if (state.wallImageReady) {
+        const idx = w - 1;
+        const col = idx % 8;
+        const row = Math.floor(idx / 8);
+        const posX = (col / 7) * 100;
+        const posY = (row / 4) * 100;
+        cropBox.style.backgroundPosition = `${posX.toFixed(4)}% ${posY.toFixed(4)}%`;
+        cropBox.classList.remove("hidden");
+        fallbackBox.classList.add("hidden");
+      } else {
+        cropBox.classList.add("hidden");
+        fallbackBox.classList.remove("hidden");
+        document.getElementById("spotlightFallbackEmoji").textContent = info.emoji;
+        document.getElementById("spotlightFallbackWeek").textContent = `${w}周`;
+      }
+
+      document.getElementById("spotlightWeekTitle").textContent = `第 ${w} 周`;
+      document.getElementById("spotlightCurrentBadge").classList.toggle("hidden", !isRealCurrent);
+      document.getElementById("spotlightDateRange").textContent = `${formatMD(weekStart)} – ${formatMD(weekEnd)}`;
+      document.getElementById("spotlightMilestoneTag").textContent = info.tag;
+      document.getElementById("spotlightLength").textContent = info.length;
+      document.getElementById("spotlightWeight").textContent = info.weight;
+      document.getElementById("spotlightSizeText").textContent = info.size;
+      document.getElementById("spotlightFullNote").textContent = info.note;
+
+      // 按钮禁用态视觉提示
+      document.getElementById("wallPrevWeekBtn").classList.toggle("opacity-40", w <= 1);
+      document.getElementById("wallNextWeekBtn").classList.toggle("opacity-40", w >= 40);
+
+      // 2. 主体 1–40 周成长墙渲染
+      const realContainer = document.getElementById("realWallContainer");
+      const fallbackContainer = document.getElementById("fallbackWallContainer");
+
+      if (state.wallImageReady) {
+        realContainer.classList.remove("hidden");
+        fallbackContainer.classList.add("hidden");
+        renderRealWallHotspots(actualCurrentWeek, w);
+      } else {
+        realContainer.classList.add("hidden");
+        fallbackContainer.classList.remove("hidden");
+        renderFallbackWallGrid(actualCurrentWeek, w);
+      }
+    }
+
+    function renderRealWallHotspots(actualCurrentWeek, selectedWeek) {
+      const container = document.getElementById("realWallHotspots");
+      container.innerHTML = "";
+
+      for (let week = 1; week <= 40; week++) {
+        const isCurrent = week === actualCurrentWeek;
+        const isSelected = week === selectedWeek;
+
+        const cell = document.createElement("button");
+        cell.type = "button";
+        cell.setAttribute("aria-label", `第 ${week} 周`);
+
+        let cls = "pressable relative w-full h-full rounded-lg transition-all ";
+        if (isCurrent) {
+          cls += "current-week-glow z-20 bg-rose-500/10 ";
+        } else if (isSelected) {
+          cls += "ring-2 ring-amber-300 bg-white/15 z-10 shadow-md ";
+        } else {
+          cls += "hover:bg-white/10 ";
+        }
+        cell.className = cls;
+
+        if (isCurrent) {
+          cell.innerHTML = `
+            <span class="pointer-events-none absolute -top-1 left-1/2 -translate-x-1/2 px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[9px] font-extrabold leading-none shadow-sm whitespace-nowrap">
+              当前
+            </span>
+          `;
+        }
+
+        cell.addEventListener("click", () => {
+          state.wallWeek = week;
+          renderWallView(parseLocalDate(state.eddStr) || parseLocalDate(DEFAULT_DUE_DATE));
+        });
+
+        container.appendChild(cell);
+      }
+    }
+
+    function renderFallbackWallGrid(actualCurrentWeek, selectedWeek) {
+      const grid = document.getElementById("fallbackWallGrid");
+      grid.innerHTML = "";
+
+      for (let week = 1; week <= 40; week++) {
+        const info = WEEKLY_MILESTONES[week];
+        const isCurrent = week === actualCurrentWeek;
+        const isSelected = week === selectedWeek;
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.setAttribute("aria-label", `第 ${week} 周 ${info.size}`);
+
+        let cls = "pressable relative flex flex-col items-center justify-center py-1.5 px-0.5 rounded-xl tabular-nums transition-all ";
+        if (isCurrent) {
+          cls += "current-week-glow bg-rose-500/35 text-white z-20 ";
+        } else if (isSelected) {
+          cls += "ring-2 ring-amber-300 bg-white/25 text-white z-10 ";
+        } else {
+          cls += "bg-white/10 text-amber-50/90 hover:bg-white/20 ";
+        }
+        btn.className = cls;
+
+        const currentBadge = isCurrent
+          ? `<span class="pointer-events-none absolute -top-1.5 left-1/2 -translate-x-1/2 px-1 py-0.5 rounded-full bg-rose-500 text-white text-[8px] font-extrabold leading-none shadow-xs whitespace-nowrap">当前</span>`
+          : "";
+
+        btn.innerHTML = `
+          ${currentBadge}
+          <span class="text-[9px] font-bold leading-none opacity-85">${week}周</span>
+          <span class="text-base leading-tight mt-0.5">${info.emoji}</span>
+        `;
+
+        btn.addEventListener("click", () => {
+          state.wallWeek = week;
+          renderWallView(parseLocalDate(state.eddStr) || parseLocalDate(DEFAULT_DUE_DATE));
+        });
+
+        grid.appendChild(btn);
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 校准弹窗与事件绑定
+     * =========================================================================
+     */
     function openSettingsModal() {
       const modal = document.getElementById("settingsModal");
       modal.classList.remove("hidden");
+      document.body.classList.add("modal-open");
 
       document.getElementById("reverseTodayLabel").textContent = formatDateKey(state.today);
       const eddDate = parseLocalDate(state.eddStr) || parseLocalDate(DEFAULT_DUE_DATE);
@@ -811,6 +1235,7 @@
 
     function closeSettingsModal() {
       document.getElementById("settingsModal").classList.add("hidden");
+      document.body.classList.remove("modal-open");
       document.getElementById("toastMsg").classList.add("hidden");
     }
 
@@ -823,10 +1248,7 @@
           btn.className = "mode-tab pressable py-2 rounded-xl opacity-70";
         }
       });
-
-      document.querySelectorAll(".mode-panel").forEach(panel => {
-        panel.classList.add("hidden");
-      });
+      document.querySelectorAll(".mode-panel").forEach(panel => panel.classList.add("hidden"));
       document.getElementById(`panel-${mode}`).classList.remove("hidden");
     }
 
@@ -844,74 +1266,81 @@
     }
 
     function bindEvents() {
-      // 回到今天
+      // 底部悬浮导航切换
+      document.getElementById("tabCalendarBtn").addEventListener("click", () => switchPage("calendar"));
+      document.getElementById("tabWallBtn").addEventListener("click", () => switchPage("wall"));
+
+      // 日历页按钮
       document.getElementById("backToTodayBtn").addEventListener("click", () => {
         state.today = getTodayLocal();
         jumpToDate(state.today);
       });
-
-      // 日历快捷跳“本月”
       document.getElementById("jumpTodayMonthBtn").addEventListener("click", () => {
         state.today = getTodayLocal();
         jumpToDate(state.today);
       });
-
-      // 日历快捷跳“预产期”
       document.getElementById("jumpEddMonthBtn").addEventListener("click", () => {
         const eddDate = parseLocalDate(state.eddStr) || parseLocalDate(DEFAULT_DUE_DATE);
         jumpToDate(eddDate);
       });
-
-      // 上月 / 下月
       document.getElementById("prevMonthBtn").addEventListener("click", () => {
         state.viewMonth--;
-        if (state.viewMonth < 0) {
-          state.viewMonth = 11;
-          state.viewYear--;
-        }
+        if (state.viewMonth < 0) { state.viewMonth = 11; state.viewYear--; }
         renderCalendar(parseLocalDate(state.eddStr));
       });
-
       document.getElementById("nextMonthBtn").addEventListener("click", () => {
         state.viewMonth++;
-        if (state.viewMonth > 11) {
-          state.viewMonth = 0;
-          state.viewYear++;
-        }
+        if (state.viewMonth > 11) { state.viewMonth = 0; state.viewYear++; }
         renderCalendar(parseLocalDate(state.eddStr));
       });
 
-      // 原生年月选择器
       const nativeMonthInput = document.getElementById("nativeMonthInput");
       document.getElementById("monthPickerTrigger").addEventListener("click", () => {
-        if (nativeMonthInput.showPicker) {
-          nativeMonthInput.showPicker();
-        } else {
-          nativeMonthInput.click();
-        }
+        if (nativeMonthInput.showPicker) nativeMonthInput.showPicker();
+        else nativeMonthInput.click();
       });
-
       nativeMonthInput.addEventListener("change", (e) => {
-        const val = e.target.value;
-        if (val) {
-          const [y, m] = val.split("-").map(Number);
+        if (e.target.value) {
+          const [y, m] = e.target.value.split("-").map(Number);
           state.viewYear = y;
           state.viewMonth = m - 1;
           renderCalendar(parseLocalDate(state.eddStr));
         }
       });
 
+      // 40周成长墙切换按钮
+      document.getElementById("wallPrevWeekBtn").addEventListener("click", () => {
+        if (state.wallWeek > 1) {
+          state.wallWeek--;
+          renderWallView(parseLocalDate(state.eddStr) || parseLocalDate(DEFAULT_DUE_DATE));
+        }
+      });
+      document.getElementById("wallNextWeekBtn").addEventListener("click", () => {
+        if (state.wallWeek < 40) {
+          state.wallWeek++;
+          renderWallView(parseLocalDate(state.eddStr) || parseLocalDate(DEFAULT_DUE_DATE));
+        }
+      });
+      document.getElementById("wallResetWeekBtn").addEventListener("click", () => {
+        const eddDate = parseLocalDate(state.eddStr) || parseLocalDate(DEFAULT_DUE_DATE);
+        state.wallWeek = getClampedCurrentWallWeek(eddDate);
+        renderWallView(eddDate);
+      });
+
       // 校准弹窗
       document.getElementById("openSettingsBtn").addEventListener("click", openSettingsModal);
       document.getElementById("closeSettingsBtn").addEventListener("click", closeSettingsModal);
-
+      document.getElementById("settingsModal").addEventListener("click", (event) => {
+        if (event.target.id === "settingsModal") closeSettingsModal();
+      });
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") closeSettingsModal();
+      });
       document.querySelectorAll(".mode-tab").forEach(btn => {
         btn.addEventListener("click", () => switchTab(btn.dataset.mode));
       });
-
       document.getElementById("saveSettingsBtn").addEventListener("click", () => {
         let computedEdd = null;
-
         if (state.activeTab === "edd") {
           computedEdd = parseLocalDate(document.getElementById("inputEdd").value);
         } else if (state.activeTab === "lmp") {
@@ -926,51 +1355,49 @@
             computedEdd = addDays(lmp, FULL_TERM_DAYS);
           }
         }
-
         if (!computedEdd) {
           showToast("请输入有效的日期或孕周数值");
           return;
         }
-
         state.eddStr = formatDateKey(computedEdd);
         saveConfigToStorage();
         closeSettingsModal();
         state.today = getTodayLocal();
+        state.wallWeek = getClampedCurrentWallWeek(computedEdd);
         jumpToDate(state.today);
       });
-
-      // 恢复默认基准
       document.getElementById("resetDefaultBtn").addEventListener("click", () => {
         state.eddStr = DEFAULT_DUE_DATE;
-        try {
-          localStorage.removeItem(STORAGE_KEY);
-        } catch (e) {}
+        try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
         closeSettingsModal();
         state.today = getTodayLocal();
+        const eddDate = parseLocalDate(DEFAULT_DUE_DATE);
+        state.wallWeek = getClampedCurrentWallWeek(eddDate);
         jumpToDate(state.today);
       });
 
-      // 切回前台或跨夜时自动刷新定位到真实“今天”
+      // 前台切回或跨夜自动同步真实今天
       function syncTodayIfChanged() {
         const freshToday = getTodayLocal();
         if (diffDays(freshToday, state.today) !== 0) {
           state.today = freshToday;
+          const eddDate = parseLocalDate(state.eddStr) || parseLocalDate(DEFAULT_DUE_DATE);
+          state.wallWeek = getClampedCurrentWallWeek(eddDate);
           jumpToDate(freshToday);
         }
       }
-
       document.addEventListener("visibilitychange", () => {
-        if (document.visibilityState === "visible") {
-          syncTodayIfChanged();
-        }
+        if (document.visibilityState === "visible") syncTodayIfChanged();
       });
-
       window.addEventListener("pageshow", syncTodayIfChanged);
       setInterval(syncTodayIfChanged, 60 * 1000);
     }
 
     window.addEventListener("DOMContentLoaded", () => {
       loadConfig();
+      const eddDate = parseLocalDate(state.eddStr) || parseLocalDate(DEFAULT_DUE_DATE);
+      state.wallWeek = getClampedCurrentWallWeek(eddDate);
+      probeWallImage();
       bindEvents();
       renderAll();
     });
