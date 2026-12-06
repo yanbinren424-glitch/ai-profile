@@ -8,8 +8,8 @@
   <meta name="apple-mobile-web-app-title" content="孕周日历" />
   <meta name="theme-color" content="#fff7f5" media="(prefers-color-scheme: light)" />
   <meta name="theme-color" content="#141216" media="(prefers-color-scheme: dark)" />
-  <!-- 内联 SVG 主屏幕图标，添加到 iPhone 桌面即刻拥有圆角爱心图标 -->
-  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23ff886e'/%3E%3Cstop offset='100%25' stop-color='%23e84c30'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23g)'/%3E%3Cpath d='M90 136c-3-2.5-46-35.5-46-66 0-16.5 13-29 29-29 9.5 0 18 4.5 23 11.5C101 45.5 109.5 41 119 41c16 0 29 12.5 29 29 0 30.5-43 63.5-46 66-3.5 3-8.5 3-12 0z' fill='%23fff'/%3E%3C/svg%3E" />
+  <!-- 内联 180x180 粉色渐变爱心 PNG 主屏幕图标（iOS Safari 原生兼容） -->
+  <link rel="apple-touch-icon" sizes="180x180" href="data:image/png;base64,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" />
   <title>老婆的孕周日历 · 预产期 2027-05-18</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
@@ -206,6 +206,10 @@
       min-height: 54px;
     }
 
+    .selected-heart-svg {
+      filter: drop-shadow(0 4px 10px rgba(242, 92, 61, 0.38));
+    }
+
     button, input {
       touch-action: manipulation;
     }
@@ -366,7 +370,9 @@
         <div class="mt-3 pt-2.5 border-t border-black/5 dark:border-white/10 flex items-center justify-between text-[11px] opacity-70 px-1">
           <div class="flex items-center gap-3">
             <span class="inline-flex items-center gap-1">
-              <span class="w-2 h-2 rounded-full bg-rosewarm-500"></span>选中日
+              <svg class="w-2.5 h-2.5 text-rosewarm-500" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+              </svg>选中日
             </span>
             <span class="inline-flex items-center gap-1">
               <span class="w-2 h-2 rounded-full ring-1 ring-rosewarm-500"></span>今天
@@ -1025,25 +1031,38 @@
         btn.setAttribute("aria-label", `${year}年${month + 1}月${day}日，${subLabel}`);
 
         let baseClasses = "pressable relative flex flex-col items-center justify-center py-1.5 px-0.5 rounded-2xl tabular-nums border ";
-        if (isSelected) baseClasses += "bg-rosewarm-500 text-white border-rosewarm-500 shadow-sm font-bold ";
+        if (isSelected) baseClasses += "bg-transparent text-white border-transparent font-bold overflow-visible ";
         else if (isToday) baseClasses += "bg-rosewarm-500/12 border-rosewarm-500 text-rosewarm-700 dark:text-rosewarm-300 font-bold ";
         else if (isEdd) baseClasses += "bg-amber-500/15 border-amber-500/40 text-amber-800 dark:text-amber-300 font-semibold ";
         else baseClasses += "hover-subtle border-transparent ";
 
         btn.className = baseClasses + " calendar-day ";
 
+        const heartBgHtml = isSelected
+          ? `<svg class="selected-heart-svg pointer-events-none absolute inset-0 w-full h-full scale-[1.12] z-0" viewBox="0 0 64 60" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+               <defs>
+                 <linearGradient id="selHeartGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                   <stop offset="0%" stop-color="#ff7a61"/>
+                   <stop offset="100%" stop-color="#e84a2d"/>
+                 </linearGradient>
+               </defs>
+               <path d="M32 56.5C29.6 54.4 5 36.2 5 19.6 5 9.8 12.6 2.5 22 2.5c5.4 0 10 2.8 10 7.2 0-4.4 4.6-7.2 10-7.2 9.4 0 17 7.3 17 17.1 0 16.6-24.6 34.8-27 36.9z" fill="url(#selHeartGrad)"/>
+             </svg>`
+          : "";
+
         const dotHtml = (hasCheckup || isFullWeek) && !isSelected
           ? `<span class="absolute top-1 right-1 w-1.5 h-1.5 rounded-full ${hasCheckup ? 'bg-amber-500' : 'bg-rosewarm-400'}"></span>`
           : "";
 
-        let subClasses = "text-[10px] leading-tight mt-0.5 tracking-tighter truncate max-w-full ";
-        if (isSelected) subClasses += "text-white/95 font-semibold";
+        let subClasses = "relative z-10 text-[10px] leading-tight mt-0.5 tracking-tighter truncate max-w-full ";
+        if (isSelected) subClasses += "text-white/95 font-semibold text-[9.5px]";
         else if (isEdd || isFullWeek) subClasses += "text-rosewarm-600 dark:text-rosewarm-400 font-bold";
         else subClasses += "opacity-65";
 
         btn.innerHTML = `
+          ${heartBgHtml}
           ${dotHtml}
-          <span class="text-sm leading-none ${isSelected || isToday ? 'font-extrabold' : 'font-semibold'}">${day}</span>
+          <span class="relative z-10 text-sm leading-none ${isSelected ? '-mt-1.5 font-extrabold' : (isToday ? 'font-extrabold' : 'font-semibold')}">${day}</span>
           <span class="${subClasses}">${subLabel}</span>
         `;
 
