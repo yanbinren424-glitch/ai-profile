@@ -859,7 +859,7 @@
             osc.type = "sine";
             osc.frequency.setValueAtTime(f, now + i * 0.045);
             gain.gain.setValueAtTime(0.0001, now + i * 0.045);
-            gain.gain.exponentialRampToValueAtTime(i === 0 ? 0.09 : 0.06, now + i * 0.045 + 0.015);
+            gain.gain.exponentialRampToValueAtTime(i === 0 ? 0.25 : 0.18, now + i * 0.045 + 0.015);
             gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.045 + 0.34);
             osc.connect(gain);
             gain.connect(audioCtx.destination);
@@ -874,7 +874,7 @@
           osc.frequency.setValueAtTime(480, now);
           osc.frequency.exponentialRampToValueAtTime(760, now + 0.065);
           gain.gain.setValueAtTime(0.0001, now);
-          gain.gain.exponentialRampToValueAtTime(0.085, now + 0.01);
+          gain.gain.exponentialRampToValueAtTime(0.25, now + 0.01);
           gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
           osc.connect(gain);
           gain.connect(audioCtx.destination);
