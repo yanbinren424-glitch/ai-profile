@@ -491,7 +491,7 @@
         <!-- 模式 A：./weeks.jpg 加载成功时的实景图谱 + 5行x8列精准热区 -->
         <div id="realWallContainer" class="hidden relative w-full rounded-2xl overflow-hidden shadow-md border border-black/10 dark:border-white/10">
           <img id="realWallImg" alt="1至40周胎儿发育3D黏土图谱" class="w-full h-auto block select-none" />
-          <div id="realWallHotspots" class="absolute inset-0 grid grid-cols-4 grid-rows-5"></div>
+          <div id="realWallHotspots" class="absolute inset-0 grid grid-cols-4" style="grid-template-rows: 13.5% 21.5% 20.5% 20% 21%;"></div>
         </div>
 
         <!-- 模式 B：./weeks.jpg 未就绪时的暖木/柔桃色调 5行x8列高颜值降级成长墙 -->
@@ -1119,8 +1119,9 @@
         const col = idx % 4;
         const row = Math.floor(idx / 4);
         const posX = (col / 3) * 100;
-        const posY = (row / 4) * 100;
-        cropBox.style.backgroundPosition = `${posX.toFixed(4)}% ${posY.toFixed(4)}%`;
+        const rowPosY = [0, 17.8, 44.1, 69.4, 95.0];
+        const posY = rowPosY[row] ?? (row / 4) * 100;
+        cropBox.style.backgroundPosition = `${posX.toFixed(4)}% ${posY.toFixed(2)}%`;
         cropBox.classList.remove("hidden");
         fallbackBox.classList.add("hidden");
       } else {
