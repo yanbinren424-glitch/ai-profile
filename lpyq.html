@@ -206,8 +206,29 @@
       min-height: 54px;
     }
 
+    @keyframes heartPop {
+      0% { transform: scale(0.76); }
+      55% { transform: scale(1.22); }
+      100% { transform: scale(1.12); }
+    }
+
     .selected-heart-svg {
       filter: drop-shadow(0 4px 10px rgba(242, 92, 61, 0.38));
+      animation: heartPop 0.34s var(--ease-out) forwards;
+    }
+
+    .fx-particle {
+      position: fixed;
+      left: 0;
+      top: 0;
+      pointer-events: none;
+      z-index: 9999;
+      user-select: none;
+      -webkit-user-select: none;
+      will-change: transform, opacity;
+      font-size: 13px;
+      line-height: 1;
+      transition: transform 0.56s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.56s ease-out;
     }
 
     button, input {
@@ -251,6 +272,21 @@
         <button id="backToTodayBtn" type="button"
           class="hidden pressable px-3 py-1.5 rounded-full text-xs font-semibold bg-rosewarm-500 text-white shadow-sm">
           回到今天
+        </button>
+
+        <!-- 音效开关按钮 -->
+        <button id="toggleSoundBtn" type="button" aria-label="切换点击音效"
+          class="pressable hover-subtle p-2 rounded-full glass-card opacity-85 hover-bright">
+          <svg id="soundOnIcon" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+          <svg id="soundOffIcon" class="hidden w-4 h-4 opacity-60" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <line x1="23" y1="9" x2="17" y2="15"></line>
+            <line x1="17" y1="9" x2="23" y2="15"></line>
+          </svg>
         </button>
 
         <!-- 微调校准齿轮图标 -->
@@ -610,6 +646,12 @@
     </div>
   </div>
 
+  <!-- iOS 17.4+ Safari 原生 Taptic Engine 轻震动触发器 -->
+  <div aria-hidden="true" style="position:fixed;left:-9999px;top:-9999px;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none;">
+    <input id="iosHapticSwitch" type="checkbox" switch />
+    <label id="iosHapticLabel" for="iosHapticSwitch"></label>
+  </div>
+
   <script>
     /**
      * =========================================================================
@@ -762,8 +804,135 @@
       activePage: "calendar",
       wallWeek: 16,
       wallImageReady: false,
-      activeTab: "edd"
+      activeTab: "edd",
+      soundEnabled: true
     };
+
+    const SOUND_STORAGE_KEY = "wife_pregnancy_sound_v1";
+    let audioCtx = null;
+
+    function loadSoundPref() {
+      try {
+        const saved = localStorage.getItem(SOUND_STORAGE_KEY);
+        if (saved === "0") state.soundEnabled = false;
+      } catch (e) {}
+      updateSoundIcon();
+    }
+
+    function updateSoundIcon() {
+      const onIcon = document.getElementById("soundOnIcon");
+      const offIcon = document.getElementById("soundOffIcon");
+      if (!onIcon || !offIcon) return;
+      onIcon.classList.toggle("hidden", !state.soundEnabled);
+      offIcon.classList.toggle("hidden", state.soundEnabled);
+    }
+
+    function triggerHaptic(isSpecial = false) {
+      // Android / 标准震动 API
+      try {
+        if (navigator.vibrate) {
+          navigator.vibrate(isSpecial ? [12, 28, 18] : 10);
+        }
+      } catch (e) {}
+      // iOS 17.4+ Safari 原生 switch 触感反馈
+      try {
+        const label = document.getElementById("iosHapticLabel");
+        if (label) label.click();
+      } catch (e) {}
+    }
+
+    function playSound(type = "pop") {
+      if (!state.soundEnabled) return;
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return;
+        if (!audioCtx) audioCtx = new AudioContextClass();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+
+        const now = audioCtx.currentTime;
+        if (type === "chime") {
+          // 清脆治愈风铃“叮”声（双谐波）
+          const freqs = [880, 1318.5];
+          freqs.forEach((f, i) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(f, now + i * 0.045);
+            gain.gain.setValueAtTime(0.0001, now + i * 0.045);
+            gain.gain.exponentialRampToValueAtTime(i === 0 ? 0.09 : 0.06, now + i * 0.045 + 0.015);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.045 + 0.34);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now + i * 0.045);
+            osc.stop(now + i * 0.045 + 0.36);
+          });
+        } else {
+          // 轻柔水滴“啵”声
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(480, now);
+          osc.frequency.exponentialRampToValueAtTime(760, now + 0.065);
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.exponentialRampToValueAtTime(0.085, now + 0.01);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.1);
+        }
+      } catch (e) {}
+    }
+
+    function spawnHeartParticles(event, isSpecial = false) {
+      if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      let x = window.innerWidth / 2;
+      let y = window.innerHeight / 2;
+      if (event && typeof event.clientX === "number" && (event.clientX !== 0 || event.clientY !== 0)) {
+        x = event.clientX;
+        y = event.clientY;
+      } else if (event && event.currentTarget) {
+        const rect = event.currentTarget.getBoundingClientRect();
+        x = rect.left + rect.width / 2;
+        y = rect.top + rect.height / 2;
+      }
+
+      const count = isSpecial ? 9 : 6;
+      const symbols = isSpecial ? ["♥", "✦", "♥", "✧", "♥"] : ["♥", "✦", "♥", "·"];
+      const colors = isSpecial
+        ? ["#ff6b8b", "#ff886e", "#fbbf24", "#f43f5e", "#fda4af"]
+        : ["#ff7a61", "#ff8fa3", "#f45b78", "#ffb6a3"];
+
+      for (let i = 0; i < count; i++) {
+        const el = document.createElement("span");
+        el.className = "fx-particle";
+        el.textContent = symbols[i % symbols.length];
+        el.style.color = colors[i % colors.length];
+        el.style.fontSize = (isSpecial ? 11 + Math.random() * 6 : 9 + Math.random() * 5).toFixed(1) + "px";
+        el.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%) scale(0.5)`;
+        el.style.opacity = "1";
+        document.body.appendChild(el);
+
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.55;
+        const dist = (isSpecial ? 34 : 24) + Math.random() * 26;
+        const dx = Math.cos(angle) * dist;
+        const dy = Math.sin(angle) * dist - 14;
+        const rot = (Math.random() - 0.5) * 44;
+
+        requestAnimationFrame(() => {
+          el.style.transform = `translate3d(${x + dx}px, ${y + dy}px, 0) translate(-50%, -50%) rotate(${rot}deg) scale(1.1)`;
+          el.style.opacity = "0";
+        });
+
+        setTimeout(() => el.remove(), 600);
+      }
+    }
+
+    function triggerFeedback(event, isSpecial = false) {
+      triggerHaptic(isSpecial);
+      playSound(isSpecial ? "chime" : "pop");
+      spawnHeartParticles(event, isSpecial);
+    }
 
     function loadConfig() {
       try {
@@ -1066,7 +1235,8 @@
           <span class="${subClasses}">${subLabel}</span>
         `;
 
-        btn.addEventListener("click", () => {
+        btn.addEventListener("click", (e) => {
+          triggerFeedback(e, isEdd || isFullWeek);
           state.selectedDate = cellDate;
           renderAll();
         });
@@ -1211,7 +1381,8 @@
           `;
         }
 
-        cell.addEventListener("click", () => {
+        cell.addEventListener("click", (e) => {
+          triggerFeedback(e, true);
           state.wallWeek = week;
           renderWallView(parseLocalDate(state.eddStr) || parseLocalDate(DEFAULT_DUE_DATE));
         });
@@ -1253,7 +1424,8 @@
           <span class="text-base leading-tight mt-0.5">${info.emoji}</span>
         `;
 
-        btn.addEventListener("click", () => {
+        btn.addEventListener("click", (e) => {
+          triggerFeedback(e, true);
           state.wallWeek = week;
           renderWallView(parseLocalDate(state.eddStr) || parseLocalDate(DEFAULT_DUE_DATE));
         });
@@ -1317,9 +1489,27 @@
     }
 
     function bindEvents() {
+      // 顶部音效开关
+      document.getElementById("toggleSoundBtn").addEventListener("click", (e) => {
+        state.soundEnabled = !state.soundEnabled;
+        try { localStorage.setItem(SOUND_STORAGE_KEY, state.soundEnabled ? "1" : "0"); } catch (err) {}
+        updateSoundIcon();
+        triggerHaptic(false);
+        if (state.soundEnabled) {
+          playSound("pop");
+          spawnHeartParticles(e, false);
+        }
+      });
+
       // 底部悬浮导航切换
-      document.getElementById("tabCalendarBtn").addEventListener("click", () => switchPage("calendar"));
-      document.getElementById("tabWallBtn").addEventListener("click", () => switchPage("wall"));
+      document.getElementById("tabCalendarBtn").addEventListener("click", (e) => {
+        triggerFeedback(e, false);
+        switchPage("calendar");
+      });
+      document.getElementById("tabWallBtn").addEventListener("click", (e) => {
+        triggerFeedback(e, true);
+        switchPage("wall");
+      });
 
       // 日历页按钮
       document.getElementById("backToTodayBtn").addEventListener("click", () => {
@@ -1360,19 +1550,22 @@
       });
 
       // 40周成长墙切换按钮
-      document.getElementById("wallPrevWeekBtn").addEventListener("click", () => {
+      document.getElementById("wallPrevWeekBtn").addEventListener("click", (e) => {
         if (state.wallWeek > 1) {
+          triggerFeedback(e, false);
           state.wallWeek--;
           renderWallView(parseLocalDate(state.eddStr) || parseLocalDate(DEFAULT_DUE_DATE));
         }
       });
-      document.getElementById("wallNextWeekBtn").addEventListener("click", () => {
+      document.getElementById("wallNextWeekBtn").addEventListener("click", (e) => {
         if (state.wallWeek < 40) {
+          triggerFeedback(e, false);
           state.wallWeek++;
           renderWallView(parseLocalDate(state.eddStr) || parseLocalDate(DEFAULT_DUE_DATE));
         }
       });
-      document.getElementById("wallResetWeekBtn").addEventListener("click", () => {
+      document.getElementById("wallResetWeekBtn").addEventListener("click", (e) => {
+        triggerFeedback(e, true);
         const eddDate = parseLocalDate(state.eddStr) || parseLocalDate(DEFAULT_DUE_DATE);
         state.wallWeek = getClampedCurrentWallWeek(eddDate);
         renderWallView(eddDate);
@@ -1446,6 +1639,7 @@
 
     window.addEventListener("DOMContentLoaded", () => {
       loadConfig();
+      loadSoundPref();
       const eddDate = parseLocalDate(state.eddStr) || parseLocalDate(DEFAULT_DUE_DATE);
       state.wallWeek = getClampedCurrentWallWeek(eddDate);
       probeWallImage();
