@@ -616,7 +616,7 @@
     const DEFAULT_DUE_DATE = "2027-05-18";
     const DEFAULT_TITLE = "老婆的孕周日历";
     const STORAGE_KEY = "wife_pregnancy_tracker_v2";
-    const WALL_IMAGE_URL = "./weeks.jpg";
+    const WALL_IMAGE_CANDIDATES = ["./weeks.jpg.png", "./weeks.jpg", "./weeks.png"];
     const MS_PER_DAY = 24 * 60 * 60 * 1000;
     const FULL_TERM_DAYS = 280;
 
@@ -810,22 +810,29 @@
      * 检测同目录 ./weeks.jpg 是否可用（无裂图、无占位字、自动优雅降级）
      * =========================================================================
      */
-    function probeWallImage() {
+    function probeWallImage(index = 0) {
+      if (index >= WALL_IMAGE_CANDIDATES.length) {
+        state.wallImageReady = false;
+        return;
+      }
+      const candidateUrl = WALL_IMAGE_CANDIDATES[index];
       const tester = new Image();
       tester.onload = () => {
         if (tester.naturalWidth > 0 && tester.naturalHeight > 0) {
           state.wallImageReady = true;
-          document.getElementById("realWallImg").src = WALL_IMAGE_URL;
-          document.getElementById("spotlightCropBox").style.backgroundImage = `url('${WALL_IMAGE_URL}')`;
+          document.getElementById("realWallImg").src = candidateUrl;
+          document.getElementById("spotlightCropBox").style.backgroundImage = `url('${candidateUrl}')`;
           if (state.activePage === "wall") {
             renderWallView(parseLocalDate(state.eddStr) || parseLocalDate(DEFAULT_DUE_DATE));
           }
+        } else {
+          probeWallImage(index + 1);
         }
       };
       tester.onerror = () => {
-        state.wallImageReady = false;
+        probeWallImage(index + 1);
       };
-      tester.src = WALL_IMAGE_URL;
+      tester.src = candidateUrl;
     }
 
     /**
