@@ -82,7 +82,7 @@
     }
 
     .safe-bottom {
-      padding-bottom: max(24px, env(safe-area-inset-bottom));
+      padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
     }
 
     .glass-card {
@@ -201,13 +201,13 @@
         </div>
       </div>
 
-      <!-- 第四行：宝宝本周发育尺寸参照 -->
-      <div class="mt-3 pt-2.5 border-t border-black/5 dark:border-white/10 flex items-center justify-between gap-2 text-xs">
-        <div class="flex items-center gap-2 min-w-0">
-          <span id="babyFruitEmoji" class="text-lg shrink-0">🍐</span>
-          <span id="babyMilestoneShort" class="truncate opacity-85 font-medium">正在加载宝宝发育状态...</span>
+      <!-- 第四行：宝宝本周发育尺寸参照（允许完整多行显示，不截断） -->
+      <div class="mt-3 pt-2.5 border-t border-black/5 dark:border-white/10 flex items-start justify-between gap-2.5 text-xs">
+        <div class="flex items-start gap-2 min-w-0 flex-1">
+          <span id="babyFruitEmoji" class="text-lg shrink-0 leading-snug">🍐</span>
+          <span id="babyMilestoneShort" class="opacity-85 font-medium leading-relaxed break-words">正在加载宝宝发育状态...</span>
         </div>
-        <span id="fullWeekPill" class="hidden shrink-0 px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300">
+        <span id="fullWeekPill" class="hidden shrink-0 px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 mt-0.5">
           满周整
         </span>
       </div>
