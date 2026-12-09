@@ -309,15 +309,15 @@
       <section class="glass-card rounded-3xl p-4 shadow-sm relative overflow-hidden">
         <div class="pointer-events-none absolute -right-10 -top-10 w-36 h-36 rounded-full bg-rosewarm-400/15 blur-2xl"></div>
 
-        <!-- 顶部：相对日期徽标 + 选中公历日期与星期 + 孕期阶段 -->
+        <!-- 顶部：相对日期徽标 + 选中公历/农历日期与星期 + 孕期阶段 -->
         <div class="flex items-center justify-between gap-2 mb-2">
-          <div class="flex items-center gap-2">
-            <span id="dateContextBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-rosewarm-500/15 text-rosewarm-600 dark:text-rosewarm-300 tabular-nums">
+          <div class="flex items-center gap-1.5 min-w-0 flex-wrap">
+            <span id="dateContextBadge" class="shrink-0 px-2.5 py-0.5 rounded-full text-xs font-bold bg-rosewarm-500/15 text-rosewarm-600 dark:text-rosewarm-300 tabular-nums">
               今天
             </span>
-            <span id="selectedDateText" class="text-xs font-medium opacity-75 tabular-nums">2026年12月6日 周日</span>
+            <span id="selectedDateText" class="text-xs font-medium opacity-80 tabular-nums">2026年12月6日 周日 · 农历十月廿七</span>
           </div>
-          <span id="trimesterBadge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-black/5 dark:bg-white/10">
+          <span id="trimesterBadge" class="shrink-0 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-black/5 dark:bg-white/10">
             孕中期
           </span>
         </div>
@@ -763,9 +763,61 @@
       return `${y}-${m}-${d}`;
     }
 
+    // 使用浏览器原生 Chinese Lunar 日历引擎（无需额外联网库，iOS Safari / Chrome 原生支持）
+    const lunarFormatter = (() => {
+      try {
+        return new Intl.DateTimeFormat("zh-CN-u-ca-chinese", {
+          month: "long",
+          day: "numeric"
+        });
+      } catch (e) {
+        return null;
+      }
+    })();
+
+    const LUNAR_DAY_NAMES = [
+      "", "初一", "初二", "初三", "初四", "初五", "初六", "初七", "初八", "初九", "初十",
+      "十一", "十二", "十三", "十四", "十五", "十六", "十七", "十八", "十九", "二十",
+      "廿一", "廿二", "廿三", "廿四", "廿五", "廿六", "廿七", "廿八", "廿九", "三十"
+    ];
+
+    function formatLunarDate(date) {
+      if (!lunarFormatter) return "";
+      try {
+        const parts = lunarFormatter.formatToParts(date);
+        let monthStr = "";
+        let dayStr = "";
+        for (const p of parts) {
+          if (p.type === "month") monthStr = p.value;
+          else if (p.type === "day") dayStr = p.value;
+        }
+        // 统一将阿拉伯数字日（如 "27" 或 "27日"）转成传统农历中文（如 "廿七"）
+        const dayNum = parseInt(dayStr, 10);
+        if (!isNaN(dayNum) && LUNAR_DAY_NAMES[dayNum]) {
+          dayStr = LUNAR_DAY_NAMES[dayNum];
+        }
+        // 兼容部分系统返回 "十一月" 或 "11月"
+        if (/^\d+月$/.test(monthStr)) {
+          const mMap = ["", "正月", "二月", "三月", "四月", "五月", "六月", "七月", "八月", "九月", "十月", "冬月", "腊月"];
+          const mNum = parseInt(monthStr, 10);
+          if (mMap[mNum]) monthStr = mMap[mNum];
+        } else if (monthStr === "十一月") {
+          monthStr = "冬月";
+        } else if (monthStr === "十二月") {
+          monthStr = "腊月";
+        }
+        if (monthStr && dayStr) {
+          return `农历${monthStr}${dayStr}`;
+        }
+      } catch (e) {}
+      return "";
+    }
+
     function formatChineseDate(date) {
       const weekNames = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
-      return `${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}日 ${weekNames[date.getDay()]}`;
+      const solar = `${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}日 ${weekNames[date.getDay()]}`;
+      const lunar = formatLunarDate(date);
+      return lunar ? `${solar} · ${lunar}` : solar;
     }
 
     function formatShortMonthDay(date) {
@@ -859,7 +911,7 @@
             osc.type = "sine";
             osc.frequency.setValueAtTime(f, now + i * 0.045);
             gain.gain.setValueAtTime(0.0001, now + i * 0.045);
-            gain.gain.exponentialRampToValueAtTime(i === 0 ? 0.25 : 0.18, now + i * 0.045 + 0.015);
+            gain.gain.exponentialRampToValueAtTime(i === 0 ? 0.09 : 0.06, now + i * 0.045 + 0.015);
             gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.045 + 0.34);
             osc.connect(gain);
             gain.connect(audioCtx.destination);
@@ -874,7 +926,7 @@
           osc.frequency.setValueAtTime(480, now);
           osc.frequency.exponentialRampToValueAtTime(760, now + 0.065);
           gain.gain.setValueAtTime(0.0001, now);
-          gain.gain.exponentialRampToValueAtTime(0.25, now + 0.01);
+          gain.gain.exponentialRampToValueAtTime(0.085, now + 0.01);
           gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
           osc.connect(gain);
           gain.connect(audioCtx.destination);
