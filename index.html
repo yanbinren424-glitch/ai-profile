@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
-  <meta name="theme-color" content="#f5f7fa" />
+  <meta name="theme-color" content="#f2f4f7" />
   <meta name="color-scheme" content="light dark" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -949,7 +949,6 @@
       height: 100dvh;
     }
 
-    /* iPhone 灵动岛与底部安全区适配 */
     .top-header {
       padding-top: env(safe-area-inset-top, 0px);
       border-bottom: 1px solid rgba(255, 255, 255, 0.08);
@@ -963,7 +962,6 @@
       overscroll-behavior: contain;
     }
 
-    /* 消除 300ms 点击延迟与长按误选文字 */
     button, a, select, [role="button"], .view-tab, .cash-edit-btn, .inline-edit-trigger {
       touch-action: manipulation;
       user-select: none;
@@ -971,7 +969,6 @@
       -webkit-touch-callout: none;
     }
 
-    /* 统一 Apple 级按压回弹手感与精准过渡属性 */
     .btn-ctrl, .view-tab, .seg-mini button, .history-ranges button, .lock-submit-btn {
       transition: transform 140ms var(--ease-out), background-color 160ms var(--ease-out), color 160ms var(--ease-out), border-color 160ms var(--ease-out);
     }
@@ -984,7 +981,6 @@
       transform: scale(0.97);
     }
 
-    /* 仅在支持精准鼠标悬停的设备上启用 :hover，彻底解决手机点击后高亮卡死 */
     @media (hover: none) {
       .btn-ctrl:hover,
       .view-tab:hover,
@@ -997,7 +993,6 @@
       .btn-sync:hover { background-color: #059669; }
     }
 
-    /* 移动端触控屏防 iOS Safari 自动放大输入框 */
     @media (pointer: coarse) {
       .fx-input,
       .search-input,
@@ -1007,7 +1002,6 @@
       }
     }
 
-    /* 弹窗自然浮现动画（从 scale(0.95) 入场） */
     .modal-backdrop {
       display: flex;
       opacity: 0;
@@ -1028,7 +1022,6 @@
       opacity: 1;
     }
 
-    /* Toast 轻提示丝滑入场 */
     @keyframes toastSlideIn {
       from {
         opacity: 0;
@@ -1043,7 +1036,6 @@
       animation: toastSlideIn 220ms var(--ease-out) forwards;
     }
 
-    /* 无障碍减弱动态降级 */
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
         animation-duration: 0.01ms !important;
@@ -1052,201 +1044,8 @@
     }
 
     /* =========================================================================
-       白天模式 (Apple 金融浅色主题) 与深浅色一键切换支持
-       ========================================================================= */
-    html.light {
-      --bg-page: #f4f6f9;
-      --bg-card: #ffffff;
-      --bg-card-alt: #f8fafc;
-      --bg-input: #f1f5f9;
-      --border-subtle: rgba(15, 23, 42, 0.08);
-      --border-strong: rgba(15, 23, 42, 0.16);
-      --text-primary: #0f172a;
-      --text-secondary: #475569;
-      --text-muted: #64748b;
-    }
-
-    html.light ::-webkit-scrollbar-track { background: #f4f6f9; }
-    html.light ::-webkit-scrollbar-thumb { background: #cbd5e1; }
-
-    html.light .color-up-red { color: #e11d48; }
-    html.light .color-down-green { color: #059669; }
-    html.light .color-neutral { color: #64748b; }
-
-    html.light .badge-up-red {
-      background: rgba(225, 29, 72, 0.1);
-      color: #e11d48;
-      border-color: rgba(225, 29, 72, 0.22);
-    }
-    html.light .badge-down-green {
-      background: rgba(5, 150, 105, 0.1);
-      color: #059669;
-      border-color: rgba(5, 150, 105, 0.22);
-    }
-    html.light .badge-neutral {
-      background: #f1f5f9;
-      color: #475569;
-      border-color: #e2e8f0;
-    }
-
-    html.light .top-header {
-      background: rgba(255, 255, 255, 0.85);
-      backdrop-filter: blur(20px) saturate(180%);
-      -webkit-backdrop-filter: blur(20px) saturate(180%);
-      border-bottom: 1px solid rgba(15, 23, 42, 0.08);
-    }
-
-    html.light .main-title { color: #0f172a; }
-    html.light .pill-live { background: rgba(16, 185, 129, 0.12); color: #047857; border-color: rgba(16, 185, 129, 0.3); }
-    html.light .pill-warn { background: rgba(245, 158, 11, 0.14); color: #b45309; border-color: rgba(245, 158, 11, 0.3); }
-    html.light .pill-info { background: rgba(37, 99, 235, 0.1); color: #1d4ed8; border-color: rgba(37, 99, 235, 0.25); }
-    html.light .pill-off { background: #f1f5f9; color: #64748b; border-color: #e2e8f0; }
-
-    html.light .btn-ctrl {
-      background: #ffffff;
-      color: #334155;
-      border-color: #e2e8f0;
-      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
-    }
-    @media (hover: hover) and (pointer: fine) {
-      html.light .btn-ctrl:hover { background: #f8fafc; }
-    }
-    html.light .btn-sync {
-      background: #059669;
-      color: #ffffff;
-      border-color: #059669;
-    }
-
-    html.light .fx-box {
-      background: #ffffff;
-      border-color: #e2e8f0;
-    }
-    html.light .fx-input { color: #0f172a; }
-
-    html.light .view-switcher {
-      background: #e2e8f0;
-      border-color: rgba(15, 23, 42, 0.06);
-    }
-    html.light .view-tab { color: #475569; }
-    @media (hover: hover) and (pointer: fine) {
-      html.light .view-tab:hover { color: #0f172a; }
-    }
-    html.light .view-tab.active-cn,
-    html.light .view-tab.active-us,
-    html.light .view-tab.active-all { color: #ffffff; }
-    html.light .tab-count { background: rgba(255, 255, 255, 0.22); color: inherit; }
-
-    html.light .sub-bar {
-      background: #ffffff;
-      border-color: rgba(15, 23, 42, 0.08);
-      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
-    }
-    html.light .seg-mini {
-      background: #f1f5f9;
-      border-color: #e2e8f0;
-    }
-    html.light .seg-mini button { color: #475569; }
-    html.light .seg-mini button.active { color: #ffffff; }
-
-    html.light .cash-pill {
-      background: #f8fafc;
-      border-color: #e2e8f0;
-    }
-    html.light #cash-pill-CN .cash-edit-btn { color: #0f172a !important; }
-
-    html.light .card {
-      background: #ffffff;
-      border: 1px solid rgba(15, 23, 42, 0.08);
-      box-shadow: 0 4px 18px -4px rgba(15, 23, 42, 0.06);
-    }
-    html.light .chart-title,
-    html.light .kpi-value { color: #0f172a; }
-    html.light #kpi3-main.color-up-red { color: #e11d48; }
-    html.light #kpi3-main.color-down-green { color: #059669; }
-
-    html.light .kpi-row strong { color: #0f172a !important; }
-    html.light .kpi-row[style*="border-top"] { border-top-color: #e2e8f0 !important; }
-
-    html.light .table-toolbar { border-bottom-color: #e2e8f0; }
-    html.light .search-input,
-    html.light .sort-select,
-    html.light .form-input {
-      background: #f8fafc;
-      border-color: #cbd5e1;
-      color: #0f172a;
-    }
-    html.light .table-hint-bar {
-      background: #f8fafc;
-      border-bottom-color: #e2e8f0;
-    }
-
-    html.light th {
-      background: #f8fafc;
-      color: #475569;
-      border-bottom-color: #e2e8f0;
-    }
-    html.light td {
-      border-bottom-color: #f1f5f9;
-      color: #0f172a;
-    }
-    @media (hover: hover) and (pointer: fine) {
-      html.light tr:hover td { background-color: #f8fafc; }
-      html.light tr:hover td.sticky-col { background-color: #f8fafc; }
-    }
-    html.light .sticky-col {
-      background-color: #ffffff;
-      box-shadow: 4px 0 10px -4px rgba(15, 23, 42, 0.08);
-    }
-    html.light th.sticky-col { background-color: #f8fafc; }
-    html.light .cell-main { color: #0f172a; }
-    html.light .cell-main.color-up-red { color: #e11d48; }
-    html.light .cell-main.color-down-green { color: #059669; }
-    html.light .inline-edit-trigger { color: #1e293b; }
-    html.light .progress-track,
-    html.light .analysis-track,
-    html.light .history-ranges {
-      background: #e2e8f0;
-      border-color: #cbd5e1;
-    }
-    html.light .history-ranges button { color: #475569; }
-    html.light .history-ranges button.active { color: #ffffff; }
-
-    html.light .tx-item {
-      background: #f8fafc;
-      border-color: #e2e8f0;
-    }
-    html.light .tx-item strong { color: #0f172a !important; }
-    html.light .tx-item p { color: #334155 !important; }
-
-    html.light .modal-backdrop { background: rgba(15, 23, 42, 0.45); }
-    html.light #bind-modal [style*="border-bottom"],
-    html.light #bind-modal [style*="border-top"] { border-color: #e2e8f0 !important; }
-    html.light #bind-modal label { color: #334155 !important; }
-    html.light #bind-modal [style*="rgba(16,185,129,0.1)"] {
-      background: rgba(16, 185, 129, 0.08) !important;
-      color: #065f46 !important;
-    }
-
-    html.light .lock-screen {
-      background: radial-gradient(circle at top, #e0e7ff 0%, #f4f6f9 68%);
-    }
-    html.light .lock-card {
-      background: rgba(255, 255, 255, 0.96);
-      border-color: rgba(15, 23, 42, 0.1);
-      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.12);
-    }
-    html.light .lock-card h2 { color: #0f172a !important; }
-    html.light .lock-input {
-      background: #f8fafc;
-      border-color: #cbd5e1;
-      color: #0f172a;
-    }
-    html.light .lock-remember-row { color: #475569; }
-
-    /* =========================================================================
        V4 精简顶栏 · 账号色与盈亏色分离 · 纯白无框层级重塑
        ========================================================================= */
-    /* 1. 顶栏右侧保持紧凑单行（刷新 / 更多 / 锁定），手机端不再折成两行占首屏 */
     .header-top-row {
       flex-wrap: nowrap;
       gap: 10px;
@@ -1274,7 +1073,6 @@
       gap: 6px;
     }
 
-    /* 「更多」悬浮菜单（带触发点缩放动效） */
     .more-menu-wrap {
       position: relative;
     }
@@ -1333,7 +1131,6 @@
       background: rgba(75, 85, 99, 0.45);
     }
 
-    /* 2. A股账号色改为中性墨色/石板灰，彻底与涨跌红绿分离 */
     .brand-icon.theme-cn {
       background: #1e293b;
       box-shadow: none;
@@ -1348,53 +1145,75 @@
       color: #cbd5e1;
       border: 1px solid rgba(148, 163, 184, 0.25);
     }
+    .kpi-card.kpi-hero .kpi-value {
+      font-size: clamp(24px, 6vw, 32px);
+      letter-spacing: -0.025em;
+    }
 
-    /* 3. 浅色模式单独收口：灰底 + 纯白无描边卡片 + 总资产主卡重点突出 */
+    /* =========================================================================
+       白天模式 (Apple 金融浅色主题) 与深浅色一键切换支持
+       ========================================================================= */
     html.light {
       --bg-page: #f2f4f7;
       --bg-card: #ffffff;
+      --bg-card-alt: #f8fafc;
+      --bg-input: #f1f5f9;
+      --border-subtle: rgba(15, 23, 42, 0.08);
+      --border-strong: rgba(15, 23, 42, 0.16);
       --text-primary: #111827;
       --text-secondary: #6b7280;
       --text-muted: #9ca3af;
     }
 
+    html.light ::-webkit-scrollbar-track { background: #f2f4f7; }
+    html.light ::-webkit-scrollbar-thumb { background: #cbd5e1; }
+
+    html.light .color-up-red { color: #e11d48; }
+    html.light .color-down-green { color: #059669; }
+    html.light .color-neutral { color: #64748b; }
+
+    html.light .badge-up-red {
+      background: rgba(225, 29, 72, 0.1);
+      color: #e11d48;
+      border-color: rgba(225, 29, 72, 0.22);
+    }
+    html.light .badge-down-green {
+      background: rgba(5, 150, 105, 0.1);
+      color: #059669;
+      border-color: rgba(5, 150, 105, 0.22);
+    }
+    html.light .badge-neutral {
+      background: #f1f5f9;
+      color: #475569;
+      border-color: #e2e8f0;
+    }
+    html.light .badge-info {
+      background: rgba(37, 99, 235, 0.1);
+      color: #1d4ed8;
+      border-color: rgba(37, 99, 235, 0.22);
+    }
+
     html.light .top-header {
       background: rgba(242, 244, 247, 0.88);
+      backdrop-filter: blur(20px) saturate(180%);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
       border-bottom: none;
     }
 
-    html.light .view-switcher {
-      background: #e5e7eb;
-      border: none;
-    }
-
-    html.light .sub-bar {
-      background: #ffffff;
-      border: none;
-      box-shadow: none;
-    }
-
-    /* 普通卡片：纯白、去掉描边和阴影，靠灰底留白建立区块呼吸感 */
-    html.light .card {
-      background: #ffffff;
-      border: none;
-      box-shadow: none;
-    }
-
-    /* 只有第一张「账户总资产」主卡略作重点：更大字号 + 轻柔投影 */
-    html.light .kpi-card.kpi-hero {
-      box-shadow: 0 8px 24px -6px rgba(15, 23, 42, 0.08);
-    }
-    .kpi-card.kpi-hero .kpi-value {
-      font-size: clamp(24px, 6vw, 32px);
-      letter-spacing: -0.025em;
-    }
+    html.light .main-title { color: #0f172a; }
+    html.light .pill-live { background: rgba(16, 185, 129, 0.12); color: #047857; border-color: rgba(16, 185, 129, 0.3); }
+    html.light .pill-warn { background: rgba(245, 158, 11, 0.14); color: #b45309; border-color: rgba(245, 158, 11, 0.3); }
+    html.light .pill-info { background: rgba(37, 99, 235, 0.1); color: #1d4ed8; border-color: rgba(37, 99, 235, 0.25); }
+    html.light .pill-off { background: #f1f5f9; color: #64748b; border-color: #e2e8f0; }
 
     html.light .btn-ctrl {
       background: #ffffff;
       color: #1f2937;
       border: none;
       box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+    }
+    @media (hover: hover) and (pointer: fine) {
+      html.light .btn-ctrl:hover { background: #f8fafc; }
     }
     html.light .btn-sync {
       background: #111827;
@@ -1424,52 +1243,143 @@
       color: #334155;
       border: none;
     }
-    html.light .brand-icon.theme-cn {
-      background: #1e293b;
-    }
-    html.light .view-tab.active-cn {
-      background: #1e293b;
-      color: #ffffff;
-    }
+    html.light .brand-icon.theme-cn { background: #1e293b; }
+    html.light .view-tab.active-cn { background: #1e293b; color: #ffffff; }
 
-    /* 浅色模式下去掉内部冗余灰底与硬分割线，更通透 */
+    html.light .fx-box {
+      background: #f3f4f6;
+      border: none;
+    }
+    html.light .fx-input { color: #0f172a; }
+
+    html.light .view-switcher {
+      background: #e5e7eb;
+      border: none;
+    }
+    html.light .view-tab { color: #475569; }
+    @media (hover: hover) and (pointer: fine) {
+      html.light .view-tab:hover { color: #0f172a; }
+    }
+    html.light .view-tab.active-cn,
+    html.light .view-tab.active-us,
+    html.light .view-tab.active-all { color: #ffffff; }
+    html.light .tab-count { background: rgba(255, 255, 255, 0.22); color: inherit; }
+
+    html.light .sub-bar {
+      background: #ffffff;
+      border: none;
+      box-shadow: none;
+    }
+    html.light .seg-mini {
+      background: #f3f4f6;
+      border: none;
+    }
+    html.light .seg-mini button { color: #475569; }
+    html.light .seg-mini button.active { color: #ffffff; }
+
+    html.light .cash-pill {
+      background: #f3f4f6;
+      border: none;
+    }
+    html.light #cash-pill-CN .cash-edit-btn { color: #0f172a !important; }
+
+    html.light .card {
+      background: #ffffff;
+      border: none;
+      box-shadow: none;
+    }
+    html.light .kpi-card.kpi-hero {
+      box-shadow: 0 8px 24px -6px rgba(15, 23, 42, 0.08);
+    }
+    html.light .chart-title,
+    html.light .kpi-value { color: #0f172a; }
+    html.light #kpi3-main.color-up-red { color: #e11d48; }
+    html.light #kpi3-main.color-down-green { color: #059669; }
+
+    html.light .kpi-row strong { color: #0f172a !important; }
+    html.light .kpi-row[style*="border-top"] { border-top-color: #e2e8f0 !important; }
+
     html.light .table-toolbar,
     html.light .table-hint-bar {
       background: #ffffff;
       border-bottom: 1px solid #f1f5f9;
-    }
-    html.light th {
-      background: #f9fafb;
-      border-bottom: 1px solid #f1f5f9;
-    }
-    html.light th.sticky-col {
-      background: #f9fafb;
-    }
-    html.light .sticky-col {
-      box-shadow: 4px 0 10px -6px rgba(15, 23, 42, 0.08);
-    }
-    html.light .tx-item {
-      background: #f9fafb;
-      border: none;
-    }
-    html.light .seg-mini,
-    html.light .cash-pill,
-    html.light .fx-box,
-    html.light .history-ranges {
-      background: #f3f4f6;
-      border: none;
     }
     html.light .search-input,
     html.light .sort-select,
     html.light .form-input {
       background: #f3f4f6;
       border: 1px solid transparent;
+      color: #0f172a;
     }
     html.light .search-input:focus,
     html.light .form-input:focus {
       background: #ffffff;
       border-color: #3b82f6;
     }
+
+    html.light th {
+      background: #f9fafb;
+      color: #475569;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    html.light td {
+      border-bottom-color: #f1f5f9;
+      color: #0f172a;
+    }
+    @media (hover: hover) and (pointer: fine) {
+      html.light tr:hover td { background-color: #f8fafc; }
+      html.light tr:hover td.sticky-col { background-color: #f8fafc; }
+    }
+    html.light .sticky-col {
+      background-color: #ffffff;
+      box-shadow: 4px 0 10px -6px rgba(15, 23, 42, 0.08);
+    }
+    html.light th.sticky-col { background-color: #f9fafb; }
+    html.light .cell-main { color: #0f172a; }
+    html.light .cell-main.color-up-red { color: #e11d48; }
+    html.light .cell-main.color-down-green { color: #059669; }
+    html.light .inline-edit-trigger { color: #1e293b; }
+    html.light .progress-track,
+    html.light .analysis-track,
+    html.light .history-ranges {
+      background: #e2e8f0;
+      border: none;
+    }
+    html.light .history-ranges button { color: #475569; }
+    html.light .history-ranges button.active { color: #ffffff; }
+
+    html.light .tx-item {
+      background: #f9fafb;
+      border: none;
+    }
+    html.light .tx-item strong { color: #0f172a !important; }
+    html.light .tx-item p { color: #334155 !important; }
+
+    html.light .modal-backdrop { background: rgba(15, 23, 42, 0.45); }
+    html.light #bind-modal [style*="border-bottom"],
+    html.light #bind-modal [style*="border-top"] { border-color: #e2e8f0 !important; }
+    html.light #bind-modal label { color: #334155 !important; }
+    html.light #bind-modal [style*="rgba(16,185,129,0.1)"] {
+      background: rgba(16, 185, 129, 0.08) !important;
+      color: #065f46 !important;
+    }
+
+    html.light .lock-screen {
+      background: radial-gradient(circle at top, #e0e7ff 0%, #f4f6f9 68%);
+    }
+    html.light .lock-card {
+      background: rgba(255, 255, 255, 0.96);
+      border-color: rgba(15, 23, 42, 0.1);
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.12);
+    }
+    html.light .lock-card h2 { color: #0f172a !important; }
+    html.light .lock-input {
+      background: #f8fafc;
+      border-color: #cbd5e1;
+      color: #0f172a;
+    }
+    html.light .lock-remember-row { color: #475569; }
+
   </style>
 </head>
 <body class="locked">
@@ -1748,7 +1658,7 @@
             <p id="chart2-sub" class="chart-sub">直观对比各标的累计盈利与阶段浮亏</p>
           </div>
           <span class="kpi-badge badge-neutral font-num">
-            共 <span id="holdings-count-badge" style="color:#fff;">6</span> 只标的
+            共 <span id="holdings-count-badge" style="color:var(--text-primary);">6</span> 只标的
           </span>
         </div>
         <div class="canvas-wrap">
@@ -1978,7 +1888,7 @@
       document.documentElement.classList.toggle('light', isLight);
       document.documentElement.classList.toggle('dark', !isLight);
       const themeMeta = document.querySelector('meta[name="theme-color"]');
-      if (themeMeta) themeMeta.setAttribute('content', isLight ? '#f4f6f9' : '#070b14');
+      if (themeMeta) themeMeta.setAttribute('content', isLight ? '#f2f4f7' : '#070b14');
       const statusBarMeta = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
       if (statusBarMeta) statusBarMeta.setAttribute('content', isLight ? 'default' : 'black-translucent');
       const iconEl = document.getElementById('theme-mode-icon');
@@ -1998,13 +1908,32 @@
       showToast(appState.prefs.themeMode === 'light' ? '已切换为「浅色模式」' : '已切换为「深色模式」', 'info');
     }
 
+    function toggleMoreMenu(e) {
+      if (e) e.stopPropagation();
+      const dd = document.getElementById('more-menu-dropdown');
+      const btn = document.getElementById('more-menu-btn');
+      const isOpen = dd.classList.toggle('open');
+      if (btn) btn.setAttribute('aria-expanded', String(isOpen));
+    }
+
+    function closeMoreMenu() {
+      const dd = document.getElementById('more-menu-dropdown');
+      const btn = document.getElementById('more-menu-btn');
+      if (dd) dd.classList.remove('open');
+      if (btn) btn.setAttribute('aria-expanded', 'false');
+    }
+
+    function calcHoldingsTotalCost(holdings) {
+      return (holdings || []).reduce((sum, h) => sum + (Number(h.qty || 0) * Number(h.costPrice || 0)), 0);
+    }
+
     async function bootstrapLockScreen() {
       const inp = document.getElementById('vault-password-input');
       inp.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') handleManualUnlock();
       });
 
-      try { const p = JSON.parse(localStorage.getItem('gpm_v6_prefs') || '{}'); if (p.themeMode) applyThemeMode(p.themeMode); else applyThemeMode('light'); } catch(e) { applyThemeMode('light'); }
+      try { const p = JSON.parse(localStorage.getItem('gpm_v6_prefs') || '{}'); applyThemeMode(p.themeMode || 'light'); } catch(e) { applyThemeMode('light'); }
       const savedPwd = localStorage.getItem('gpm_v6_saved_pwd');
       if (savedPwd) {
         inp.value = savedPwd;
@@ -2045,6 +1974,8 @@
     // =========================================================================
     function initDashboard() {
       appState.portfolio = JSON.parse(JSON.stringify(BUILTIN_SNAPSHOT));
+      appState.portfolio.cn.lastSyncedCost = calcHoldingsTotalCost(appState.portfolio.cn.holdings);
+      appState.portfolio.us.lastSyncedCost = calcHoldingsTotalCost(appState.portfolio.us.holdings);
       appState.urls = { ...DEFAULT_SHEET_URLS };
 
       try {
@@ -2066,6 +1997,12 @@
         console.warn('读取本地缓存异常:', e);
       }
 
+      if (typeof appState.portfolio.cn.lastSyncedCost !== 'number') {
+        appState.portfolio.cn.lastSyncedCost = calcHoldingsTotalCost(appState.portfolio.cn.holdings);
+      }
+      if (typeof appState.portfolio.us.lastSyncedCost !== 'number') {
+        appState.portfolio.us.lastSyncedCost = calcHoldingsTotalCost(appState.portfolio.us.holdings);
+      }
       document.getElementById('fx-rate-input').value = Number(appState.portfolio.fxRate || 6.6541).toFixed(4);
       document.getElementById('input-cn-csv-url').value = appState.urls.cnHoldingsCsv;
       document.getElementById('input-us-csv-url').value = appState.urls.usHoldingsCsv;
@@ -2083,11 +2020,11 @@
           }
         });
 
+        document.addEventListener('click', (e) => { const wrap = document.querySelector('.more-menu-wrap'); if (wrap && !wrap.contains(e.target)) closeMoreMenu(); });
         window.addEventListener('resize', () => {
           if (vaultUnlocked) renderCharts(computePortfolioMetrics());
         });
 
-        document.addEventListener('click', (e) => { const wrap = document.querySelector('.more-menu-wrap'); if (wrap && !wrap.contains(e.target)) closeMoreMenu(); });
         document.addEventListener('visibilitychange', () => {
           if (vaultUnlocked && !document.hidden && appState.prefs.autoRefresh60s) refreshAllData(false);
         });
@@ -2322,6 +2259,7 @@
       );
 
       let syncedMarkets = [];
+      let cashAutoAdjustNotes = [];
       let anyError = false;
       const todayStr = new Date().toISOString().slice(0, 10);
 
@@ -2330,14 +2268,44 @@
           const parsed = parseSmartHoldingsCsv(res.value.text, res.value.hint);
           if (parsed && parsed.holdings.length > 0) {
             if (parsed.market === 'US') {
+              const prevCost = typeof appState.portfolio.us.lastSyncedCost === 'number'
+                ? appState.portfolio.us.lastSyncedCost
+                : calcHoldingsTotalCost(appState.portfolio.us.holdings);
+              const newCost = calcHoldingsTotalCost(parsed.holdings);
+
               appState.portfolio.us.holdings = parsed.holdings;
               appState.portfolio.us.updatedAt = todayStr;
-              if (parsed.detectedCash !== null) appState.portfolio.us.cash = parsed.detectedCash;
+              appState.portfolio.us.lastSyncedCost = newCost;
+
+              if (parsed.detectedCash !== null) {
+                appState.portfolio.us.cash = parsed.detectedCash;
+              } else {
+                const costDelta = newCost - prevCost;
+                if (Math.abs(costDelta) >= 0.01) {
+                  appState.portfolio.us.cash = Number((Number(appState.portfolio.us.cash || 0) - costDelta).toFixed(2));
+                  cashAutoAdjustNotes.push(costDelta > 0 ? `美股扣减买入 $${fmtNum(costDelta)}` : `美股回补资金 $${fmtNum(Math.abs(costDelta))}`);
+                }
+              }
               if (!syncedMarkets.includes('美股')) syncedMarkets.push('美股');
             } else {
+              const prevCost = typeof appState.portfolio.cn.lastSyncedCost === 'number'
+                ? appState.portfolio.cn.lastSyncedCost
+                : calcHoldingsTotalCost(appState.portfolio.cn.holdings);
+              const newCost = calcHoldingsTotalCost(parsed.holdings);
+
               appState.portfolio.cn.holdings = parsed.holdings;
               appState.portfolio.cn.updatedAt = todayStr;
-              if (parsed.detectedCash !== null) appState.portfolio.cn.cashPure = parsed.detectedCash;
+              appState.portfolio.cn.lastSyncedCost = newCost;
+
+              if (parsed.detectedCash !== null) {
+                appState.portfolio.cn.cashPure = parsed.detectedCash;
+              } else {
+                const costDelta = newCost - prevCost;
+                if (Math.abs(costDelta) >= 0.01) {
+                  appState.portfolio.cn.cashPure = Number((Number(appState.portfolio.cn.cashPure || 0) - costDelta).toFixed(2));
+                  cashAutoAdjustNotes.push(costDelta > 0 ? `A股扣减买入 ¥${fmtNum(costDelta)}` : `A股回补资金 ¥${fmtNum(Math.abs(costDelta))}`);
+                }
+              }
               if (!syncedMarkets.includes('A股')) syncedMarkets.push('A股');
             }
           }
@@ -2352,7 +2320,12 @@
         appState.status.sheetState = 'synced';
         appState.status.sheetMsg = `网盘已同步 (${syncedMarkets.join('+')} · ${nowTime})`;
         saveToLocal();
-        if (manual) showToast(`Google Sheets 同步成功：${syncedMarkets.join('、')}持仓已更新`, 'success');
+        if (manual) {
+          const extra = cashAutoAdjustNotes.length ? `（已自动联动现金：${cashAutoAdjustNotes.join('，')}）` : '';
+          showToast(`Google Sheets 同步成功：${syncedMarkets.join('、')}持仓已更新${extra}`, 'success');
+        } else if (cashAutoAdjustNotes.length) {
+          showToast(`检测到持仓成本变化，已自动联动现金：${cashAutoAdjustNotes.join('，')}`, 'info');
+        }
       } else if (syncedMarkets.length > 0 && anyError) {
         appState.status.sheetState = 'synced';
         appState.status.sheetMsg = `部分同步 (${syncedMarkets.join('+')})`;
@@ -2630,21 +2603,6 @@
       if (qText) qText.textContent = appState.status.quoteMsg;
     }
 
-    function toggleMoreMenu(e) {
-      if (e) e.stopPropagation();
-      const dd = document.getElementById('more-menu-dropdown');
-      const btn = document.getElementById('more-menu-btn');
-      const isOpen = dd.classList.toggle('open');
-      if (btn) btn.setAttribute('aria-expanded', String(isOpen));
-    }
-
-    function closeMoreMenu() {
-      const dd = document.getElementById('more-menu-dropdown');
-      const btn = document.getElementById('more-menu-btn');
-      if (dd) dd.classList.remove('open');
-      if (btn) btn.setAttribute('aria-expanded', 'false');
-    }
-
     function switchPrimaryView(view) {
       appState.prefs.activeView = view;
       if (view !== 'ALL' && appState.prefs.doughnutDim === 'MARKET') {
@@ -2692,7 +2650,7 @@
       if (view === 'CN') {
         brandBox.className = 'brand-icon theme-cn';
         headerTitle.textContent = 'A股独立监控台 · 银河证券';
-        if (dateSub) dateSub.textContent = `更新基准 ${appState.portfolio.cn.updatedAt || '2026-11-28'} · 人民币 (CNY) 独立核算`;
+        dateSub.textContent = `更新基准 ${appState.portfolio.cn.updatedAt || '2026-11-28'} · 人民币 (CNY) 独立核算`;
         fxBox.classList.add('hidden');
         cashPillCN.classList.remove('hidden');
         cashPillUS.classList.add('hidden');
@@ -2750,7 +2708,7 @@
       } else if (view === 'US') {
         brandBox.className = 'brand-icon theme-us';
         headerTitle.textContent = '美股独立监控台 · US Account';
-        if (dateSub) dateSub.textContent = `更新基准 ${appState.portfolio.us.updatedAt || '2026-11-28'} · 美元 (USD) 原币独立核算`;
+        dateSub.textContent = `更新基准 ${appState.portfolio.us.updatedAt || '2026-11-28'} · 美元 (USD) 原币独立核算`;
         fxBox.classList.add('hidden');
         cashPillCN.classList.add('hidden');
         cashPillUS.classList.remove('hidden');
@@ -2810,7 +2768,7 @@
       } else {
         brandBox.className = 'brand-icon theme-all';
         headerTitle.textContent = '跨市场全局资产总览';
-        if (dateSub) dateSub.textContent = `美股 ${appState.portfolio.us.updatedAt || '2026-11-28'} · 银河A股 ${appState.portfolio.cn.updatedAt || '2026-11-28'}`;
+        dateSub.textContent = `美股 ${appState.portfolio.us.updatedAt || '2026-11-28'} · 银河A股 ${appState.portfolio.cn.updatedAt || '2026-11-28'}`;
         fxBox.classList.remove('hidden');
         cashPillCN.classList.remove('hidden');
         cashPillUS.classList.remove('hidden');
@@ -2839,7 +2797,7 @@
         document.getElementById('kpi4-badge').textContent = '分市场汇总';
         document.getElementById('kpi4-body').innerHTML = `
           <div class="kpi-row">
-            <span><i class="dot" style="background:#334155;margin-right:5px;"></i>A股净值</span>
+            <span><i class="dot" style="background:#f43f5e;margin-right:5px;"></i>A股净值</span>
             <span><strong style="color:#fff;">¥${fmtNum(m.cnNetAssetCny)}</strong> <small class="${getColorTextClass(m.cnCumPnl)}">(${fmtSigned(m.cnCumPnl, '¥')})</small></span>
           </div>
           <div class="kpi-row">
@@ -3106,13 +3064,18 @@
       const isCN = market === 'CN';
       const title = isCN ? '修改银河A股可用现金 (CNY)' : '修改美股账户现金余额 (USD)';
       const currentVal = isCN ? appState.portfolio.cn.cashPure : appState.portfolio.us.cash;
-      showEditPopover(title, isCN ? '可用现金金额 (支持小数)' : '美元现金 (负数为融资/欠款)', currentVal, (val) => {
+      showEditPopover(title, isCN ? '可用现金金额 (改后自动重设联动基准)' : '美元现金 (负数为融资/欠款)', currentVal, (val) => {
         if (!isNaN(val)) {
-          if (isCN) appState.portfolio.cn.cashPure = val;
-          else appState.portfolio.us.cash = val;
+          if (isCN) {
+            appState.portfolio.cn.cashPure = val;
+            appState.portfolio.cn.lastSyncedCost = calcHoldingsTotalCost(appState.portfolio.cn.holdings);
+          } else {
+            appState.portfolio.us.cash = val;
+            appState.portfolio.us.lastSyncedCost = calcHoldingsTotalCost(appState.portfolio.us.holdings);
+          }
           saveToLocal();
           renderDashboard();
-          showToast(`${isCN ? '银河A股' : '美股'}现金已更新并保存`, 'success');
+          showToast(`${isCN ? '银河A股' : '美股'}现金已更新，后续定投将继续自动扣减`, 'success');
         }
       });
     }
@@ -3124,16 +3087,15 @@
       const overlay = document.createElement('div');
       overlay.id = 'inline-edit-popover';
       overlay.className = 'modal-backdrop open';
-      const isLight = document.documentElement.classList.contains('light');
       overlay.innerHTML = `
-        <div class="card" style="width:100%;max-width:320px;padding:18px;border:1px solid ${isLight ? '#cbd5e1' : '#4b5563'};">
+        <div class="card" style="width:100%;max-width:320px;padding:18px;border:1px solid #4b5563;">
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
-            <span style="font-size:13px;font-weight:700;color:${isLight ? '#0f172a' : '#fff'};">${title}</span>
+            <span style="font-size:13px;font-weight:700;color:#fff;">${title}</span>
             <button onclick="document.getElementById('inline-edit-popover').remove()" style="background:none;border:none;color:#9ca3af;font-size:15px;cursor:pointer;">✕</button>
           </div>
           <div>
-            <label style="display:block;font-size:11px;color:${isLight ? '#475569' : '#9ca3af'};margin-bottom:6px;">${label}</label>
-            <input id="popover-edit-input" type="number" step="any" value="${initialValue}" class="form-input font-num" style="font-size:16px;border-color:#3b82f6;" />
+            <label style="display:block;font-size:11px;color:#9ca3af;margin-bottom:6px;">${label}</label>
+            <input id="popover-edit-input" type="number" step="any" value="${initialValue}" class="form-input font-num" style="font-size:15px;border-color:#3b82f6;" />
           </div>
           <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px;">
             <button onclick="document.getElementById('inline-edit-popover').remove()" class="btn-ctrl">取消</button>
@@ -3310,7 +3272,7 @@
             else stockSum += mv;
           });
           items = [
-            { label: '场内ETF底仓', value: etfSum, color: '#334155' },
+            { label: '场内ETF底仓', value: etfSum, color: '#f43f5e' },
             { label: 'A股个股', value: stockSum, color: '#f59e0b' },
             { label: '银河可用现金', value: Math.max(0, m.cnCash), color: '#10b981' }
           ];
@@ -3353,7 +3315,7 @@
           items = top7.map((it, i) => ({ ...it, color: palette[i % palette.length] }));
         } else {
           items = [
-            { label: 'A股持仓市值', value: m.cnMv, color: '#334155' },
+            { label: 'A股持仓市值', value: m.cnMv, color: '#f43f5e' },
             { label: '美股持仓市值', value: m.usMvCny, color: '#3b82f6' },
             { label: '可用现金净额', value: Math.max(0, m.cnCash + m.usCashCny), color: '#10b981' }
           ];
@@ -3415,7 +3377,7 @@
         const labelStr = it.label.length > maxLabelChars ? it.label.slice(0, maxLabelChars) + '..' : it.label;
         ctx.fillText(labelStr, legendX + 14, y);
 
-        ctx.fillStyle = document.documentElement.classList.contains('light') ? '#64748b' : '#9ca3af';
+        ctx.fillStyle = '#9ca3af';
         ctx.font = '11px ui-monospace, monospace';
         ctx.textAlign = 'right';
         ctx.fillText(`${pct}%`, width - 4, y);
@@ -3518,7 +3480,6 @@
     function toggleColorMode() {
       appState.prefs.redUpGreenDown = !appState.prefs.redUpGreenDown;
       saveToLocal();
-      applyThemeMode(appState.prefs.themeMode || 'light');
       updateColorModeUI();
       renderDashboard();
       showToast(`已切换为「${appState.prefs.redUpGreenDown ? '红涨绿跌' : '绿涨红跌'}」`, 'info');
@@ -3598,6 +3559,8 @@
 
     function resetToBuiltInSnapshot() {
       appState.portfolio = JSON.parse(JSON.stringify(BUILTIN_SNAPSHOT));
+      appState.portfolio.cn.lastSyncedCost = calcHoldingsTotalCost(appState.portfolio.cn.holdings);
+      appState.portfolio.us.lastSyncedCost = calcHoldingsTotalCost(appState.portfolio.us.holdings);
       appState.status.sheetState = 'bound';
       appState.status.sheetMsg = '已恢复内置底稿快照';
       document.getElementById('fx-rate-input').value = '6.6541';
