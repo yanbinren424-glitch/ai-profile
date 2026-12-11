@@ -1064,6 +1064,8 @@
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
+      font-size: 10.5px;
+      gap: 4px;
     }
     .header-actions {
       display: flex !important;
@@ -1146,7 +1148,7 @@
       border: 1px solid rgba(148, 163, 184, 0.25);
     }
     .kpi-card.kpi-hero .kpi-value {
-      font-size: clamp(24px, 6vw, 32px);
+      font-size: clamp(20px, 5vw, 28px);
       letter-spacing: -0.025em;
     }
 
@@ -2318,7 +2320,7 @@
 
       if (syncedMarkets.length > 0 && !anyError) {
         appState.status.sheetState = 'synced';
-        appState.status.sheetMsg = `网盘已同步 (${syncedMarkets.join('+')} · ${nowTime})`;
+        appState.status.sheetMsg = `网盘已同步(${syncedMarkets.join('+')})`;
         saveToLocal();
         if (manual) {
           const extra = cashAutoAdjustNotes.length ? `（已自动联动现金：${cashAutoAdjustNotes.join('，')}）` : '';
@@ -2452,13 +2454,13 @@
         }
 
         const nowTime = new Date().toLocaleTimeString('zh-CN', { hour12: false });
-        document.getElementById('last-refresh-label').textContent = `同步: ${nowTime}`;
+        document.getElementById('last-refresh-label').textContent = `${nowTime.slice(0, 5)}`;
 
         const freshCount = [...appState.portfolio.us.holdings, ...appState.portfolio.cn.holdings].filter(isQuoteFresh).length;
         const anyMarketOpen = getMarketSession('CN').open || getMarketSession('US').open;
         if (freshCount > 0) {
           appState.status.quoteState = freshCount === totalTargets ? 'live' : 'partial';
-          appState.status.quoteMsg = `有效行情 ${freshCount}/${totalTargets} · 单只独立计时`;
+          appState.status.quoteMsg = `行情 ${freshCount}/${totalTargets}`;
           saveToLocal();
           if (manual) showToast(`行情更新完成（有效 ${freshCount}/${totalTargets} 只）`, 'success');
         } else {
@@ -2650,7 +2652,7 @@
       if (view === 'CN') {
         brandBox.className = 'brand-icon theme-cn';
         headerTitle.textContent = 'A股独立监控台 · 银河证券';
-        dateSub.textContent = `更新基准 ${appState.portfolio.cn.updatedAt || '2026-11-28'} · 人民币 (CNY) 独立核算`;
+        if (dateSub) dateSub.textContent = `更新基准 ${appState.portfolio.cn.updatedAt || '2026-11-28'} · 人民币 (CNY) 独立核算`;
         fxBox.classList.add('hidden');
         cashPillCN.classList.remove('hidden');
         cashPillUS.classList.add('hidden');
@@ -2708,7 +2710,7 @@
       } else if (view === 'US') {
         brandBox.className = 'brand-icon theme-us';
         headerTitle.textContent = '美股独立监控台 · US Account';
-        dateSub.textContent = `更新基准 ${appState.portfolio.us.updatedAt || '2026-11-28'} · 美元 (USD) 原币独立核算`;
+        if (dateSub) dateSub.textContent = `更新基准 ${appState.portfolio.us.updatedAt || '2026-11-28'} · 美元 (USD) 原币独立核算`;
         fxBox.classList.add('hidden');
         cashPillCN.classList.add('hidden');
         cashPillUS.classList.remove('hidden');
@@ -2768,7 +2770,7 @@
       } else {
         brandBox.className = 'brand-icon theme-all';
         headerTitle.textContent = '跨市场全局资产总览';
-        dateSub.textContent = `美股 ${appState.portfolio.us.updatedAt || '2026-11-28'} · 银河A股 ${appState.portfolio.cn.updatedAt || '2026-11-28'}`;
+        if (dateSub) dateSub.textContent = `美股 ${appState.portfolio.us.updatedAt || '2026-11-28'} · 银河A股 ${appState.portfolio.cn.updatedAt || '2026-11-28'}`;
         fxBox.classList.remove('hidden');
         cashPillCN.classList.remove('hidden');
         cashPillUS.classList.remove('hidden');
@@ -3087,15 +3089,16 @@
       const overlay = document.createElement('div');
       overlay.id = 'inline-edit-popover';
       overlay.className = 'modal-backdrop open';
+      const isLight = document.documentElement.classList.contains('light');
       overlay.innerHTML = `
-        <div class="card" style="width:100%;max-width:320px;padding:18px;border:1px solid #4b5563;">
+        <div class="card" style="width:100%;max-width:320px;padding:18px;border:1px solid ${isLight ? '#cbd5e1' : '#4b5563'};">
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
-            <span style="font-size:13px;font-weight:700;color:#fff;">${title}</span>
+            <span style="font-size:13px;font-weight:700;color:${isLight ? '#0f172a' : '#fff'};">${title}</span>
             <button onclick="document.getElementById('inline-edit-popover').remove()" style="background:none;border:none;color:#9ca3af;font-size:15px;cursor:pointer;">✕</button>
           </div>
           <div>
-            <label style="display:block;font-size:11px;color:#9ca3af;margin-bottom:6px;">${label}</label>
-            <input id="popover-edit-input" type="number" step="any" value="${initialValue}" class="form-input font-num" style="font-size:15px;border-color:#3b82f6;" />
+            <label style="display:block;font-size:11px;color:${isLight ? '#475569' : '#9ca3af'};margin-bottom:6px;">${label}</label>
+            <input id="popover-edit-input" type="number" step="any" value="${initialValue}" class="form-input font-num" style="font-size:16px;border-color:#3b82f6;" />
           </div>
           <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px;">
             <button onclick="document.getElementById('inline-edit-popover').remove()" class="btn-ctrl">取消</button>
