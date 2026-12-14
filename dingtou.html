@@ -1023,6 +1023,9 @@
       </nav>
 
       <div class="topbar-actions">
+        <button class="icon-btn" id="btn-sheet-sync" title="Google 表格自动同步设置" aria-label="Google 表格自动同步设置">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        </button>
         <button class="icon-btn" id="btn-quick-add" title="快速记一笔" aria-label="快速记一笔">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
         </button>
@@ -1043,6 +1046,7 @@
             <div class="hero-label">
               <span>当前持仓市值 (元)</span>
               <span class="pill pill-neutral" id="hero-status-pill">进行中</span>
+              <button type="button" class="pill pill-neutral" id="hero-sync-pill" style="border:none;cursor:pointer" title="点击管理 Google 表格自动同步">表格同步中...</button>
             </div>
             <div class="hero-value num" id="hero-market-val">--</div>
             <div class="pnl-row">
@@ -1330,11 +1334,13 @@
       <div class="card">
         <div class="card-header">
           <div>
-            <h2 class="card-title">数据备份与同步</h2>
-            <div class="card-sub">你的修改默认保存在本机浏览器中，建议定期备份</div>
+            <h2 class="card-title">文档自动同步与数据备份</h2>
+            <div class="card-sub" id="records-sync-sub">支持自动读取你的 Google 表格最新记录，同时本地缓存防丢失</div>
           </div>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn btn-primary btn-sm" type="button" id="btn-sync-now-card">立即从文档同步</button>
+          <button class="btn btn-secondary btn-sm" type="button" id="btn-sync-settings-card">文档同步设置</button>
           <button class="btn btn-secondary btn-sm" type="button" id="btn-export-csv">导出 CSV (回填表格)</button>
           <button class="btn btn-secondary btn-sm" type="button" id="btn-export-json">导出 JSON 备份</button>
           <button class="btn btn-secondary btn-sm" type="button" id="btn-import-json">导入 JSON 恢复</button>
@@ -1493,14 +1499,27 @@
     const STORAGE_KEY = 'star50_dca_state_v1';
     const POLL_INTERVAL_SEC = 60;
 
+    const DEFAULT_SHEET_ID = '1JMPwIeGJRYWmT-WbpuWIaZIgQRF41egmsuRSNxR8pgs';
+    const DEFAULT_SHEET_SYNC = {
+      enabled: true,
+      mode: 'gviz',           // 'gviz' = 直连 Google 表格只读接口 | 'script' = 私密 Apps Script Web App
+      sheetId: DEFAULT_SHEET_ID,
+      scriptUrl: '',
+      intervalMin: 5,         // 自动轮询间隔（分钟），0 表示仅打开页面/手动同步
+      lastSyncAt: 0,
+      lastSyncSummary: ''
+    };
+
     // 表格已执行的 15 期实盘记录（2026-09-03 ~ 2026-12-10）
     // 如果你想同步到 GitHub 永久保存，可用「定投记录 → 复制代码数据」替换下方 DEFAULT_SEED
     const DEFAULT_SEED = {
-      refPrice: 1.416,          // 兜底参考价，联网后每 60 秒自动更新
+      refPrice: 1.420,          // 兜底参考价，联网后每 60 秒自动更新
       refPriceNote: '联网同步',
       autoQuote: true,          // 默认开启每 60 秒网络自动轮询
       quoteMeta: null,          // { prevClose, change, changePct, high, low, marketTime, fetchedAt }
       capitalThreshold: 35000,  // 止盈本金门槛（元）
+      sheetSync: structuredClone(DEFAULT_SHEET_SYNC),
+      scheduleOverrides: {},    // { '2026-16': { date, plan } } 同步表格自定义日期/计划金额
       executed: {
         '2026-01': { price: 1.711, shares: 500, note: '' },
         '2026-02': { price: 1.659, shares: 500, note: '' },
@@ -1575,17 +1594,28 @@
       timerId: null
     };
 
+    const sheetSyncRuntime = {
+      loading: false,
+      status: 'idle',   // 'idle' | 'syncing' | 'ok' | 'private' | 'error'
+      message: '',
+      timerId: null
+    };
+
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return structuredClone(DEFAULT_SEED);
         const parsed = JSON.parse(raw);
+        const syncCfg = Object.assign(structuredClone(DEFAULT_SHEET_SYNC), parsed.sheetSync || {});
+        if (!syncCfg.sheetId) syncCfg.sheetId = DEFAULT_SHEET_ID;
         return {
           refPrice: Number(parsed.refPrice) > 0 ? Number(parsed.refPrice) : DEFAULT_SEED.refPrice,
           refPriceNote: parsed.refPriceNote || '联网同步',
           autoQuote: parsed.autoQuote !== undefined ? !!parsed.autoQuote : true,
           quoteMeta: parsed.quoteMeta && typeof parsed.quoteMeta === 'object' ? parsed.quoteMeta : null,
           capitalThreshold: Number(parsed.capitalThreshold) > 0 ? Number(parsed.capitalThreshold) : 35000,
+          sheetSync: syncCfg,
+          scheduleOverrides: parsed.scheduleOverrides && typeof parsed.scheduleOverrides === 'object' ? parsed.scheduleOverrides : {},
           executed: parsed.executed && typeof parsed.executed === 'object' ? parsed.executed : structuredClone(DEFAULT_SEED.executed),
           sells: Array.isArray(parsed.sells) ? parsed.sells : []
         };
@@ -1609,13 +1639,16 @@
 
       // Merge executed buys and sells chronologically for accurate moving-average cost
       const rows = SCHEDULE.map(item => {
+        const ov = state.scheduleOverrides && state.scheduleOverrides[item.key];
+        const date = (ov && ov.date) ? ov.date : item.date;
+        const plan = (ov && Number(ov.plan) > 0) ? Number(ov.plan) : item.plan;
         const ex = state.executed[item.key];
         const done = !!(ex && Number(ex.price) > 0 && Number(ex.shares) > 0);
         const price = done ? Number(ex.price) : null;
         const shares = done ? Math.round(Number(ex.shares)) : 0;
         const amount = done ? +(price * shares).toFixed(2) : 0;
         const note = ex && ex.note ? ex.note : '';
-        return { ...item, done, price, shares, amount, note };
+        return { ...item, date, plan, done, price, shares, amount, note };
       });
 
       const doneRows = rows.filter(r => r.done);
@@ -1828,6 +1861,7 @@
       document.getElementById('hero-market-val').textContent = fmtMoney(p.marketValue, 2);
       document.getElementById('hero-price-val').textContent = fmtPrice(p.refPrice);
       updateQuoteStatusUI();
+      updateSheetSyncUI();
 
       const pnlPill = document.getElementById('hero-pnl-pill');
       pnlPill.className = 'pill num ' + (p.floatingPnL >= 0 ? 'pill-up' : 'pill-down');
@@ -2023,7 +2057,8 @@
           ${xLblSvg}
           <path d="${areaPath}" fill="url(#priceAreaGrad)" />
           <line x1="${pad.left}" y1="${refY.toFixed(1)}" x2="${W - pad.right}" y2="${refY.toFixed(1)}" stroke="var(--down)" stroke-width="1.5" stroke-dasharray="4 4" />
-          <text x="${W - pad.right - 2}" y="${(refY - 5).toFixed(1)}" text-anchor="end" fill="var(--down)" font-size="12" font-weight="600">现价 ${fmtPrice(p.refPrice)}</text>
+          <rect x="${pad.left + 4}" y="${(refY - 19).toFixed(1)}" width="78" height="17" rx="4" fill="var(--surface)" opacity="0.88" />
+          <text x="${pad.left + 8}" y="${(refY - 6).toFixed(1)}" text-anchor="start" fill="var(--down)" font-size="12" font-weight="600">现价 ${fmtPrice(p.refPrice)}</text>
           ${ui.compareFixed ? `<path d="${simPath}" fill="none" stroke="#9333EA" stroke-width="2" stroke-dasharray="3 3" />` : ''}
           <path d="${avgPath}" fill="none" stroke="var(--warn)" stroke-width="2.2" stroke-dasharray="6 4" />
           <path d="${pricePath}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />
@@ -2740,7 +2775,7 @@
         const manifest = {
           name: '科创50 ETF 定投看板',
           short_name: '科创50定投',
-          start_url: './',
+          start_url: window.location.href,
           display: 'standalone',
           background_color: '#F6F7F9',
           theme_color: '#1E40AF',
@@ -2974,7 +3009,460 @@
           fetchLiveQuote({ silent: true, force: false });
         }
       }
+      if (!document.hidden && state.sheetSync?.enabled) {
+        const elapsedSheetSec = (Date.now() - (state.sheetSync.lastSyncAt || 0)) / 1000;
+        if (elapsedSheetSec >= 60) {
+          syncFromGoogleSheet({ silent: true, force: false });
+        }
+      }
     });
+
+    /* ============================================================
+       13.6 GOOGLE SHEETS LIVE AUTO-SYNC ENGINE (gviz JSONP + Apps Script)
+       ============================================================ */
+    const APPS_SCRIPT_TEMPLATE = `function doGet() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var years = [2026, 2027, 2028];
+  var executed = {};
+  var scheduleOverrides = {};
+  years.forEach(function(yr) {
+    var sh = ss.getSheetByName(yr + '年定投执行表');
+    if (!sh) return;
+    var vals = sh.getDataRange().getValues();
+    for (var r = 2; r < vals.length; r++) {
+      var a = String(vals[r][0] || '').trim();
+      var m = a.match(/^第\\s*(\\d+)\\s*期/);
+      if (!m) continue;
+      var key = yr + '-' + ('0' + Number(m[1])).slice(-2);
+      var rawDate = vals[r][2];
+      var dt = rawDate instanceof Date
+        ? Utilities.formatDate(rawDate, 'Asia/Shanghai', 'yyyy-MM-dd')
+        : String(rawDate || '').trim();
+      var plan = Number(vals[r][5]) || 1000;
+      if (dt || plan !== 1000) scheduleOverrides[key] = { date: dt, plan: plan };
+      var amt = Number(vals[r][7]) || 0;
+      var price = Number(vals[r][8]) || 0;
+      var shares = Number(vals[r][9]) || 0;
+      if (price > 0 && !(shares > 0) && amt > 0) shares = Math.round(amt / price);
+      if (price > 0 && shares > 0) {
+        var note = String(vals[r][6] || vals[r][11] || '').trim();
+        executed[key] = { price: Number(price.toFixed(3)), shares: Math.round(shares), note: note };
+      }
+    }
+  });
+  return ContentService
+    .createTextOutput(JSON.stringify({ executed: executed, scheduleOverrides: scheduleOverrides }))
+    .setMimeType(ContentService.MimeType.JSON);
+}`;
+
+    function extractSheetId(input) {
+      const s = String(input || '').trim();
+      const m = s.match(/\/spreadsheets\/d\/([a-zA-Z0-9_-]{20,})/);
+      if (m) return m[1];
+      return s;
+    }
+
+    function gvizCellText(cell) {
+      if (!cell) return '';
+      if (cell.f !== undefined && cell.f !== null && String(cell.f).trim() !== '') return String(cell.f).trim();
+      if (cell.v !== undefined && cell.v !== null) return String(cell.v).trim();
+      return '';
+    }
+
+    function gvizCellNum(cell) {
+      if (!cell) return 0;
+      if (typeof cell.v === 'number' && Number.isFinite(cell.v)) return cell.v;
+      const raw = gvizCellText(cell).replace(/[,，元股\s]/g, '');
+      const n = Number(raw);
+      return Number.isFinite(n) ? n : 0;
+    }
+
+    function gvizCellDate(cell) {
+      if (!cell) return '';
+      if (typeof cell.v === 'string') {
+        const dm = cell.v.match(/^Date\((\d+),(\d+),(\d+)/);
+        if (dm) {
+          const y = dm[1];
+          const mo = String(Number(dm[2]) + 1).padStart(2, '0');
+          const d = String(Number(dm[3])).padStart(2, '0');
+          return `${y}-${mo}-${d}`;
+        }
+      }
+      const txt = gvizCellText(cell);
+      const iso = txt.match(/(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})/);
+      if (iso) {
+        return `${iso[1]}-${iso[2].padStart(2, '0')}-${iso[3].padStart(2, '0')}`;
+      }
+      return '';
+    }
+
+    function parseGvizTable(year, table) {
+      const executed = {};
+      const overrides = {};
+      if (!table || !Array.isArray(table.rows)) return { executed, overrides, matchedRows: 0 };
+      let matchedRows = 0;
+
+      for (const row of table.rows) {
+        const c = row && row.c ? row.c : [];
+        const aText = gvizCellText(c[0]);
+        const pm = aText.match(/^第\s*(\d+)\s*期/);
+        if (!pm) continue;
+        matchedRows++;
+        const pNum = String(Number(pm[1])).padStart(2, '0');
+        const key = `${year}-${pNum}`;
+
+        const dateStr = gvizCellDate(c[2]);
+        const planAmt = gvizCellNum(c[5]) || 1000;
+        if (dateStr || planAmt !== 1000) {
+          overrides[key] = { date: dateStr || undefined, plan: planAmt };
+        }
+
+        const amt = gvizCellNum(c[7]);
+        const price = gvizCellNum(c[8]);
+        let shares = gvizCellNum(c[9]);
+        if (price > 0 && !(shares > 0) && amt > 0) {
+          shares = Math.round(amt / price);
+        }
+        if (price > 0 && shares > 0) {
+          const note = gvizCellText(c[6]) || gvizCellText(c[11]) || '';
+          executed[key] = {
+            price: +price.toFixed(3),
+            shares: Math.round(shares),
+            note: note === '-' ? '' : note
+          };
+        }
+      }
+      return { executed, overrides, matchedRows };
+    }
+
+    function fetchSheetGviz(sheetId, sheetName, timeoutMs = 10000) {
+      return new Promise((resolve, reject) => {
+        const cbName = '__gvizCb_' + Math.random().toString(36).slice(2, 10);
+        const script = document.createElement('script');
+        let settled = false;
+        const cleanup = () => {
+          try { delete window[cbName]; } catch (e) { window[cbName] = undefined; }
+          if (script.parentNode) script.parentNode.removeChild(script);
+        };
+        const tid = setTimeout(() => {
+          if (settled) return;
+          settled = true;
+          cleanup();
+          reject(new Error('AUTH_OR_TIMEOUT'));
+        }, timeoutMs);
+
+        window[cbName] = (resp) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(tid);
+          cleanup();
+          if (resp && resp.status === 'ok' && resp.table) {
+            resolve(resp.table);
+          } else {
+            reject(new Error('GVIZ_ERROR'));
+          }
+        };
+
+        script.onerror = () => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(tid);
+          cleanup();
+          reject(new Error('AUTH_OR_NETWORK'));
+        };
+
+        const q = `sheet=${encodeURIComponent(sheetName)}&headers=0&tqx=${encodeURIComponent('out:json;responseHandler:' + cbName)}&_=${Date.now()}`;
+        script.src = `https://docs.google.com/spreadsheets/d/${encodeURIComponent(sheetId)}/gviz/tq?${q}`;
+        document.head.appendChild(script);
+      });
+    }
+
+    async function fetchViaAppsScript(scriptUrl, timeoutMs = 12000) {
+      const sep = scriptUrl.includes('?') ? '&' : '?';
+      const txt = await fetchTextWithTimeout(`${scriptUrl}${sep}_=${Date.now()}`, timeoutMs);
+      const data = JSON.parse(txt);
+      if (!data || typeof data.executed !== 'object') {
+        throw new Error('SCRIPT_BAD_JSON');
+      }
+      return data;
+    }
+
+    function updateSheetSyncUI() {
+      const pill = document.getElementById('hero-sync-pill');
+      const sub = document.getElementById('records-sync-sub');
+      const cfg = state.sheetSync || DEFAULT_SHEET_SYNC;
+
+      if (!pill) return;
+      if (sheetSyncRuntime.loading) {
+        pill.className = 'pill pill-accent';
+        pill.textContent = '同步表格中...';
+        return;
+      }
+      if (!cfg.enabled) {
+        pill.className = 'pill pill-neutral';
+        pill.textContent = '文档同步已关';
+        if (sub) sub.textContent = '文档自动同步已暂停，当前使用本机缓存数据';
+        return;
+      }
+      if (sheetSyncRuntime.status === 'private') {
+        pill.className = 'pill pill-warn';
+        pill.textContent = '表格需开启只读权限';
+        if (sub) sub.textContent = '当前表格为私密状态，点「文档同步设置」查看 10 秒开启方法';
+        return;
+      }
+      if (sheetSyncRuntime.status === 'error') {
+        pill.className = 'pill pill-warn';
+        pill.textContent = '文档同步受限';
+        if (sub) sub.textContent = sheetSyncRuntime.message || '暂时无法访问 Google 表格，已保留本机缓存数据';
+        return;
+      }
+      if (cfg.lastSyncAt > 0) {
+        const dt = new Date(cfg.lastSyncAt);
+        const hm = `${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`;
+        pill.className = 'pill pill-accent';
+        pill.textContent = `表格已同步 ${hm}`;
+        if (sub) sub.textContent = `已自动关联 Google 表格 · 上次同步 ${hm}（${cfg.lastSyncSummary || '最新'}）`;
+        return;
+      }
+      pill.className = 'pill pill-neutral';
+      pill.textContent = '文档自动同步';
+    }
+
+    async function syncFromGoogleSheet({ silent = true, force = false } = {}) {
+      const cfg = state.sheetSync || DEFAULT_SHEET_SYNC;
+      if (sheetSyncRuntime.loading) return false;
+      if (!force && !cfg.enabled) {
+        updateSheetSyncUI();
+        return false;
+      }
+
+      sheetSyncRuntime.loading = true;
+      sheetSyncRuntime.status = 'syncing';
+      updateSheetSyncUI();
+
+      try {
+        let nextExecuted = {};
+        let nextOverrides = {};
+        let totalMatched = 0;
+
+        if (cfg.mode === 'script') {
+          if (!cfg.scriptUrl || !cfg.scriptUrl.startsWith('http')) {
+            throw new Error('NO_SCRIPT_URL');
+          }
+          const data = await fetchViaAppsScript(cfg.scriptUrl.trim());
+          nextExecuted = data.executed || {};
+          nextOverrides = data.scheduleOverrides || {};
+          totalMatched = Object.keys(nextExecuted).length;
+        } else {
+          const sheetId = extractSheetId(cfg.sheetId || DEFAULT_SHEET_ID);
+          if (!sheetId) throw new Error('NO_SHEET_ID');
+          const years = [2026, 2027, 2028];
+          const results = await Promise.all(
+            years.map(yr => fetchSheetGviz(sheetId, `${yr}年定投执行表`).then(tbl => parseGvizTable(yr, tbl)))
+          );
+          for (const res of results) {
+            Object.assign(nextExecuted, res.executed);
+            Object.assign(nextOverrides, res.overrides);
+            totalMatched += res.matchedRows;
+          }
+          if (totalMatched === 0) throw new Error('EMPTY_SHEET');
+        }
+
+        const prevJson = JSON.stringify(state.executed);
+        const prevCnt = Object.keys(state.executed || {}).length;
+        const nextJson = JSON.stringify(nextExecuted);
+        const nextCnt = Object.keys(nextExecuted).length;
+        const changed = prevJson !== nextJson || JSON.stringify(state.scheduleOverrides || {}) !== JSON.stringify(nextOverrides);
+
+        state.executed = nextExecuted;
+        state.scheduleOverrides = nextOverrides;
+        state.sheetSync.lastSyncAt = Date.now();
+        state.sheetSync.lastSyncSummary = `共 ${nextCnt} 期已成交`;
+        saveState();
+
+        sheetSyncRuntime.loading = false;
+        sheetSyncRuntime.status = 'ok';
+        sheetSyncRuntime.message = '';
+
+        if (changed) {
+          ui.activeChartIdx = null;
+          renderAll();
+          const diff = nextCnt - prevCnt;
+          const diffHint = diff > 0 ? `（新增 ${diff} 期）` : (diff < 0 ? `（变更 ${Math.abs(diff)} 期）` : '（内容已更新）');
+          showToast(`已从 Google 表格同步 ${nextCnt} 期记录${diffHint}`);
+        } else {
+          updateSheetSyncUI();
+          if (!silent) showToast(`文档已是最新（共 ${nextCnt} 期已成交）`);
+        }
+        return true;
+      } catch (err) {
+        sheetSyncRuntime.loading = false;
+        const code = err && err.message ? err.message : '';
+        if (code === 'AUTH_OR_TIMEOUT' || code === 'AUTH_OR_NETWORK') {
+          sheetSyncRuntime.status = 'private';
+          sheetSyncRuntime.message = '无法直连表格（通常是表格尚未开启「知道链接的任何人可查看」或当前网络无法访问 Google）';
+          if (!silent) showToast('无法读取表格：请先开启「知道链接可查看」或使用私密脚本模式');
+        } else if (code === 'NO_SCRIPT_URL') {
+          sheetSyncRuntime.status = 'error';
+          sheetSyncRuntime.message = '请先填入 Apps Script Web App 地址';
+          if (!silent) showToast('请先填写 Apps Script 接口地址');
+        } else {
+          sheetSyncRuntime.status = 'error';
+          sheetSyncRuntime.message = '文档同步失败，已保留本地缓存';
+          if (!silent) showToast('同步失败，已保留本地缓存数据');
+        }
+        updateSheetSyncUI();
+        return false;
+      }
+    }
+
+    function startSheetAutoSync() {
+      if (sheetSyncRuntime.timerId) {
+        clearInterval(sheetSyncRuntime.timerId);
+        sheetSyncRuntime.timerId = null;
+      }
+      const cfg = state.sheetSync || DEFAULT_SHEET_SYNC;
+      updateSheetSyncUI();
+      if (!cfg.enabled) return;
+
+      syncFromGoogleSheet({ silent: true, force: false });
+      const min = Number(cfg.intervalMin) || 0;
+      if (min > 0) {
+        sheetSyncRuntime.timerId = setInterval(() => {
+          if (!document.hidden && state.sheetSync?.enabled) {
+            syncFromGoogleSheet({ silent: true, force: false });
+          }
+        }, min * 60 * 1000);
+      }
+    }
+
+    function openSyncModal() {
+      const cfg = state.sheetSync || DEFAULT_SHEET_SYNC;
+      const lastStr = cfg.lastSyncAt > 0
+        ? new Date(cfg.lastSyncAt).toLocaleString('zh-CN', { hour12: false })
+        : '尚未成功同步';
+      const statusBadge = sheetSyncRuntime.status === 'ok'
+        ? '<span class="pill pill-accent">已连通</span>'
+        : (sheetSyncRuntime.status === 'private'
+          ? '<span class="pill pill-warn">待开启表格只读权限</span>'
+          : '<span class="pill pill-neutral">待同步</span>');
+
+      openModal(`
+        <div class="modal-head">
+          <h3 class="modal-title">Google 文档自动同步</h3>
+          <button class="btn btn-secondary btn-sm" type="button" onclick="closeModal()">关闭</button>
+        </div>
+
+        <div class="toggle-row">
+          <div>
+            <div style="font-size:13px;font-weight:700">自动根据文档更新面板 ${statusBadge}</div>
+            <div class="card-sub">上次同步：${escapeHtml(lastStr)}</div>
+          </div>
+          <label class="switch" aria-label="开启文档自动同步">
+            <input type="checkbox" id="sm-enabled" ${cfg.enabled ? 'checked' : ''} />
+            <span class="switch-slider"></span>
+          </label>
+        </div>
+
+        ${sheetSyncRuntime.status === 'private' ? `
+          <div class="calc-result" style="margin:0 0 12px;padding:10px 12px;background:var(--warn-soft)">
+            <div style="font-size:12px;color:var(--warn);line-height:1.55">
+              <strong>为什么还没自动同步？</strong><br/>
+              你的 Google 表格目前是“仅本人可见”的私密状态，网页无法直接读取。请任选下方一种方式开启：
+            </div>
+          </div>
+        ` : ''}
+
+        <div class="field">
+          <label>同步方式</label>
+          <div class="seg" id="sm-mode-seg">
+            <button type="button" class="${cfg.mode !== 'script' ? 'active' : ''}" data-smode="gviz" onclick="switchSyncModalMode('gviz')">方案A：直连 Google 表格 (最简)</button>
+            <button type="button" class="${cfg.mode === 'script' ? 'active' : ''}" data-smode="script" onclick="switchSyncModalMode('script')">方案B：私密 Apps Script</button>
+          </div>
+        </div>
+
+        <div id="sm-gviz-pane" style="display:${cfg.mode !== 'script' ? 'block' : 'none'}">
+          <div class="field">
+            <label for="sm-sheet-id">Google 表格 ID 或链接（已预填你的定投表）</label>
+            <input class="input num" id="sm-sheet-id" type="text" value="${escapeHtml(cfg.sheetId || DEFAULT_SHEET_ID)}" style="font-size:13px" />
+          </div>
+          <div class="card-sub" style="margin-bottom:12px;line-height:1.6">
+            <strong>10 秒开启步骤：</strong>打开你的 Google 表格 → 点右上角「共享」→ 常规访问权限改为<strong>「知道链接的任何人 — 查看者」</strong>（仅只读）→ 回来点下方「保存并立即同步」即可！以后只要你在表格里填了新一期成交价和份额，手机面板会自动同步更新。
+          </div>
+        </div>
+
+        <div id="sm-script-pane" style="display:${cfg.mode === 'script' ? 'block' : 'none'}">
+          <div class="field">
+            <label for="sm-script-url">Apps Script Web App 接口地址（表格可保持完全私密）</label>
+            <input class="input" id="sm-script-url" type="url" value="${escapeHtml(cfg.scriptUrl || '')}" placeholder="https://script.google.com/macros/s/.../exec" style="font-size:13px" />
+          </div>
+          <details style="margin-bottom:12px">
+            <summary>查看私密 Apps Script 部署代码（20 秒配置）</summary>
+            <div class="details-body">
+              在 Google 表格顶部点 <strong>扩展程序 → Apps Script</strong>，粘贴下方代码 → 点右上角 <strong>部署 → 新建部署 → Web 应用</strong>（执行身份选“我”，访问权限选“所有人”），把生成的 URL 粘到上方即可：<br/><br/>
+              <textarea class="code-box" id="apps-script-box" readonly>${escapeHtml(APPS_SCRIPT_TEMPLATE)}</textarea>
+              <button class="btn btn-secondary btn-sm" type="button" style="margin-top:6px" onclick="copyAppsScript()">复制 Apps Script 代码</button>
+            </div>
+          </details>
+        </div>
+
+        <div class="field">
+          <label for="sm-interval">后台自动检查更新频率</label>
+          <select class="input" id="sm-interval" style="font-size:14px">
+            <option value="1" ${cfg.intervalMin === 1 ? 'selected' : ''}>每 1 分钟自动检查</option>
+            <option value="5" ${cfg.intervalMin === 5 ? 'selected' : ''}>每 5 分钟自动检查（推荐）</option>
+            <option value="15" ${cfg.intervalMin === 15 ? 'selected' : ''}>每 15 分钟自动检查</option>
+            <option value="0" ${cfg.intervalMin === 0 ? 'selected' : ''}>仅打开页面 / 手动点同步时更新</option>
+          </select>
+        </div>
+
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-primary btn-full" type="button" onclick="saveSyncSettings(true)">保存并立即同步</button>
+        </div>
+      `);
+    }
+
+    function switchSyncModalMode(mode) {
+      document.querySelectorAll('#sm-mode-seg button').forEach(b => b.classList.toggle('active', b.dataset.smode === mode));
+      document.getElementById('sm-gviz-pane').style.display = mode === 'gviz' ? 'block' : 'none';
+      document.getElementById('sm-script-pane').style.display = mode === 'script' ? 'block' : 'none';
+    }
+
+    function copyAppsScript() {
+      const box = document.getElementById('apps-script-box');
+      if (!box) return;
+      navigator.clipboard?.writeText(box.value).then(() => showToast('已复制 Apps Script 代码')).catch(() => {
+        box.select();
+        document.execCommand('copy');
+        showToast('已复制');
+      });
+    }
+
+    async function saveSyncSettings(triggerNow = true) {
+      const enabled = !!document.getElementById('sm-enabled')?.checked;
+      const activeModeBtn = document.querySelector('#sm-mode-seg button.active');
+      const mode = activeModeBtn ? activeModeBtn.dataset.smode : 'gviz';
+      const sheetId = extractSheetId(document.getElementById('sm-sheet-id')?.value || DEFAULT_SHEET_ID);
+      const scriptUrl = (document.getElementById('sm-script-url')?.value || '').trim();
+      const intervalMin = Number(document.getElementById('sm-interval')?.value ?? 5);
+
+      state.sheetSync = {
+        ...state.sheetSync,
+        enabled,
+        mode,
+        sheetId: sheetId || DEFAULT_SHEET_ID,
+        scriptUrl,
+        intervalMin: Number.isFinite(intervalMin) ? intervalMin : 5
+      };
+      saveState();
+      closeModal();
+      startSheetAutoSync();
+      if (triggerNow && enabled) {
+        await syncFromGoogleSheet({ silent: false, force: true });
+      } else {
+        showToast('文档同步设置已保存');
+      }
+    }
 
     /* ============================================================
        14. EVENT BINDINGS & INIT
@@ -2987,6 +3475,11 @@
       const cur = document.documentElement.getAttribute('data-theme') || 'light';
       applyTheme(cur === 'dark' ? 'light' : 'dark');
     });
+
+    document.getElementById('btn-sheet-sync').addEventListener('click', openSyncModal);
+    document.getElementById('hero-sync-pill').addEventListener('click', openSyncModal);
+    document.getElementById('btn-sync-now-card').addEventListener('click', () => syncFromGoogleSheet({ silent: false, force: true }));
+    document.getElementById('btn-sync-settings-card').addEventListener('click', openSyncModal);
 
     document.getElementById('btn-edit-price').addEventListener('click', openPriceModal);
     document.getElementById('btn-refresh-quote').addEventListener('click', () => {
@@ -3083,6 +3576,8 @@
             autoQuote: parsed.autoQuote !== undefined ? !!parsed.autoQuote : true,
             quoteMeta: parsed.quoteMeta || null,
             capitalThreshold: Number(parsed.capitalThreshold) || 35000,
+            sheetSync: Object.assign(structuredClone(DEFAULT_SHEET_SYNC), parsed.sheetSync || {}),
+            scheduleOverrides: parsed.scheduleOverrides || {},
             executed: parsed.executed,
             sells: Array.isArray(parsed.sells) ? parsed.sells : []
           };
@@ -3122,6 +3617,7 @@
       document.getElementById('sim-slider').value = Math.min(2.5, Math.max(0.9, state.refPrice)).toFixed(2);
       renderAll();
       startQuotePolling();
+      startSheetAutoSync();
     })();
   </script>
 </body>
