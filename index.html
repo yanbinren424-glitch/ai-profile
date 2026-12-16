@@ -2368,11 +2368,12 @@
 
       const colSym = findCol(['代码', 'symbol', 'ticker']);
       const colName = findCol(['名称', 'name', '标的', '股票']);
-      const colQty = findCol(['数量', 'qty', '份额', '持股', '股数']);
-      // 优先匹配单位成本均价，排除「总成本 / total cost」列
-      let colCost = findCol(['成本均价', '持仓成本', '成本价', '均价', 'avg cost', 'cost price', 'avg', '买入价'], ['总成本', 'total cost', '建仓总成本']);
-      if (colCost < 0) colCost = findCol(['成本', 'cost'], ['总成本', 'total cost', '建仓总成本']);
-      const colPrice = findCol(['现价', '最新', '当前价', 'price', 'close', '市价']);
+      const colQty = findCol(['持有数量', '持仓数量', '数量', 'qty', '份额', '持股', '股数'], ['可用数量']);
+      // 优先匹配单位平均成本，严格排除「持仓成本 / 总成本 / total cost」等总额列
+      const totalCostExcludes = ['持仓成本', '总成本', 'total cost', '建仓总成本'];
+      let colCost = findCol(['平均成本', '成本均价', '成本价', '均价', 'avg cost', 'cost price', 'avg', '买入价'], totalCostExcludes);
+      if (colCost < 0) colCost = findCol(['成本', 'cost'], totalCostExcludes);
+      const colPrice = findCol(['最新价格', '现价', '最新', '当前价', 'price', 'close', '市价']);
       const colNote = findCol(['备注', '说明', '策略', 'note', 'comment', '记录']);
 
       const existingMap = new Map();
