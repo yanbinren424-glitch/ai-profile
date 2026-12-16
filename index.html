@@ -1397,6 +1397,112 @@
     }
     html.light .lock-remember-row { color: #475569; }
 
+    /* =========================================================================
+       底部固定导航栏（对齐 dingtou.html iOS 原生单手切换体验）
+       ========================================================================= */
+    body {
+      padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+    }
+    .toast-wrap {
+      bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+    }
+    body.locked > nav.bottom-nav {
+      display: none !important;
+    }
+
+    .bottom-nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 40;
+      background: rgba(13, 19, 34, 0.92);
+      backdrop-filter: blur(18px) saturate(180%);
+      -webkit-backdrop-filter: blur(18px) saturate(180%);
+      border-top: 1px solid rgba(55, 65, 81, 0.55);
+      padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+    }
+
+    .bottom-nav .view-tab {
+      position: relative;
+      border: none;
+      background: transparent;
+      color: #9ca3af;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 600;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 4px 2px;
+      border-radius: 10px;
+      cursor: pointer;
+      box-shadow: none;
+      transition: color 160ms var(--ease-out), transform 140ms var(--ease-out);
+    }
+    .bottom-nav .view-tab svg {
+      width: 21px;
+      height: 21px;
+      stroke-width: 1.9;
+      flex-shrink: 0;
+    }
+    .bottom-nav .view-tab-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      line-height: 1.2;
+    }
+    .bottom-nav .tab-count {
+      padding: 0 5px;
+      border-radius: 9999px;
+      font-size: 10px;
+      font-weight: 600;
+      background: rgba(148, 163, 184, 0.16);
+      color: inherit;
+    }
+
+    .bottom-nav .view-tab.active-cn,
+    .bottom-nav .view-tab.active-us,
+    .bottom-nav .view-tab.active-all {
+      background: transparent;
+      box-shadow: none;
+    }
+    .bottom-nav .view-tab.active-cn { color: #f8fafc; }
+    .bottom-nav .view-tab.active-us { color: #60a5fa; }
+    .bottom-nav .view-tab.active-all { color: #818cf8; }
+    .bottom-nav .view-tab.active-cn .tab-count { background: rgba(248, 250, 252, 0.16); }
+    .bottom-nav .view-tab.active-us .tab-count { background: rgba(96, 165, 250, 0.2); }
+    .bottom-nav .view-tab.active-all .tab-count { background: rgba(129, 140, 248, 0.2); }
+
+    html.light .bottom-nav {
+      background: rgba(255, 255, 255, 0.92);
+      border-top: 1px solid rgba(15, 23, 42, 0.08);
+    }
+    html.light .bottom-nav .view-tab {
+      color: #64748b;
+    }
+    html.light .bottom-nav .view-tab.active-cn,
+    html.light .bottom-nav .view-tab.active-us,
+    html.light .bottom-nav .view-tab.active-all {
+      background: transparent;
+      box-shadow: none;
+    }
+    html.light .bottom-nav .view-tab.active-cn { color: #0f172a; }
+    html.light .bottom-nav .view-tab.active-us { color: #2563eb; }
+    html.light .bottom-nav .view-tab.active-all { color: #4f46e5; }
+    html.light .bottom-nav .tab-count {
+      background: #f1f5f9;
+      color: #475569;
+    }
+    html.light .bottom-nav .view-tab.active-cn .tab-count { background: rgba(15, 23, 42, 0.1); color: #0f172a; }
+    html.light .bottom-nav .view-tab.active-us .tab-count { background: rgba(37, 99, 235, 0.12); color: #2563eb; }
+    html.light .bottom-nav .view-tab.active-all .tab-count { background: rgba(79, 70, 229, 0.12); color: #4f46e5; }
+
   </style>
 </head>
 <body class="locked">
@@ -1517,25 +1623,6 @@
             <span>锁定</span>
           </button>
         </div>
-      </div>
-
-      <!-- 三视图独立分段切换器 -->
-      <div class="view-switcher">
-        <button onclick="switchPrimaryView('CN')" id="view-tab-CN" class="view-tab active-cn">
-          <span>🇨🇳</span>
-          <span>A股独立看板</span>
-          <span id="tab-badge-CN" class="tab-count font-num">--</span>
-        </button>
-        <button onclick="switchPrimaryView('US')" id="view-tab-US" class="view-tab">
-          <span>🇺🇸</span>
-          <span>美股独立看板</span>
-          <span id="tab-badge-US" class="tab-count font-num">--</span>
-        </button>
-        <button onclick="switchPrimaryView('ALL')" id="view-tab-ALL" class="view-tab">
-          <span>🌐</span>
-          <span>跨市场总览</span>
-          <span id="tab-badge-ALL" class="tab-count font-num">--</span>
-        </button>
       </div>
     </div>
   </header>
@@ -1744,6 +1831,44 @@
     </section>
 
   </main>
+
+  <!-- 底部固定导航栏（对齐 dingtou.html 单手拇指切换） -->
+  <nav class="bottom-nav" aria-label="视图切换">
+    <button type="button" onclick="switchPrimaryView('CN')" id="view-tab-CN" class="view-tab active-cn" aria-current="page">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M3 3v18h18"></path>
+        <path d="M7 15v-4"></path>
+        <path d="M12 15V8"></path>
+        <path d="M17 15v-6"></path>
+      </svg>
+      <span class="view-tab-label">
+        <span>A股看板</span>
+        <span id="tab-badge-CN" class="tab-count font-num">--</span>
+      </span>
+    </button>
+    <button type="button" onclick="switchPrimaryView('US')" id="view-tab-US" class="view-tab">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polyline points="22 7 13.5 15.5 8.5 10.5 2 17"></polyline>
+        <polyline points="16 7 22 7 22 13"></polyline>
+      </svg>
+      <span class="view-tab-label">
+        <span>美股看板</span>
+        <span id="tab-badge-US" class="tab-count font-num">--</span>
+      </span>
+    </button>
+    <button type="button" onclick="switchPrimaryView('ALL')" id="view-tab-ALL" class="view-tab">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="9"></circle>
+        <line x1="3" y1="12" x2="21" y2="12"></line>
+        <path d="M12 3a14 14 0 0 1 0 18"></path>
+        <path d="M12 3a14 14 0 0 0 0 18"></path>
+      </svg>
+      <span class="view-tab-label">
+        <span>跨市场总览</span>
+        <span id="tab-badge-ALL" class="tab-count font-num">--</span>
+      </span>
+    </button>
+  </nav>
 
   <!-- Google Sheets 公开 CSV 链接配置弹窗 -->
   <div id="bind-modal" class="modal-backdrop" onclick="if (event.target === this) toggleBindModal(false);">
@@ -2857,13 +2982,20 @@
       saveToLocal();
       updateViewTabsUI();
       renderDashboard();
+      if (window.scrollY > 80) window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
     function updateViewTabsUI() {
       const view = appState.prefs.activeView;
-      document.getElementById('view-tab-CN').className = `view-tab ${view === 'CN' ? 'active-cn' : ''}`;
-      document.getElementById('view-tab-US').className = `view-tab ${view === 'US' ? 'active-us' : ''}`;
-      document.getElementById('view-tab-ALL').className = `view-tab ${view === 'ALL' ? 'active-all' : ''}`;
+      const map = { CN: 'active-cn', US: 'active-us', ALL: 'active-all' };
+      Object.entries(map).forEach(([key, cls]) => {
+        const el = document.getElementById(`view-tab-${key}`);
+        if (!el) return;
+        const active = view === key;
+        el.className = `view-tab ${active ? cls : ''}`;
+        if (active) el.setAttribute('aria-current', 'page');
+        else el.removeAttribute('aria-current');
+      });
     }
 
     function renderDashboard() {
