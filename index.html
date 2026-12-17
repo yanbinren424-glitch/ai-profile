@@ -1416,21 +1416,22 @@
       right: 0;
       bottom: 0;
       z-index: 40;
-      background: rgba(13, 19, 34, 0.92);
+      background: rgba(19, 28, 49, 0.96);
       backdrop-filter: blur(18px) saturate(180%);
       -webkit-backdrop-filter: blur(18px) saturate(180%);
-      border-top: 1px solid rgba(55, 65, 81, 0.55);
+      border-top: 1px solid rgba(148, 163, 184, 0.24);
+      box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.45);
       padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 4px;
+      gap: 6px;
     }
 
     .bottom-nav .view-tab {
       position: relative;
       border: none;
       background: transparent;
-      color: #9ca3af;
+      color: #94a3b8;
       font-family: inherit;
       font-size: 11px;
       font-weight: 600;
@@ -1439,11 +1440,11 @@
       align-items: center;
       justify-content: center;
       gap: 3px;
-      padding: 4px 2px;
-      border-radius: 10px;
+      padding: 5px 4px;
+      border-radius: 11px;
       cursor: pointer;
       box-shadow: none;
-      transition: color 160ms var(--ease-out), transform 140ms var(--ease-out);
+      transition: color 160ms var(--ease-out), background-color 160ms var(--ease-out), transform 140ms var(--ease-out);
     }
     .bottom-nav .view-tab svg {
       width: 21px;
@@ -1469,19 +1470,19 @@
     .bottom-nav .view-tab.active-cn,
     .bottom-nav .view-tab.active-us,
     .bottom-nav .view-tab.active-all {
-      background: transparent;
       box-shadow: none;
     }
-    .bottom-nav .view-tab.active-cn { color: #f8fafc; }
-    .bottom-nav .view-tab.active-us { color: #60a5fa; }
-    .bottom-nav .view-tab.active-all { color: #818cf8; }
-    .bottom-nav .view-tab.active-cn .tab-count { background: rgba(248, 250, 252, 0.16); }
-    .bottom-nav .view-tab.active-us .tab-count { background: rgba(96, 165, 250, 0.2); }
-    .bottom-nav .view-tab.active-all .tab-count { background: rgba(129, 140, 248, 0.2); }
+    .bottom-nav .view-tab.active-cn { color: #f8fafc; background: rgba(248, 250, 252, 0.1); }
+    .bottom-nav .view-tab.active-us { color: #60a5fa; background: rgba(59, 130, 246, 0.14); }
+    .bottom-nav .view-tab.active-all { color: #a5b4fc; background: rgba(99, 102, 241, 0.16); }
+    .bottom-nav .view-tab.active-cn .tab-count { background: rgba(248, 250, 252, 0.18); }
+    .bottom-nav .view-tab.active-us .tab-count { background: rgba(96, 165, 250, 0.22); }
+    .bottom-nav .view-tab.active-all .tab-count { background: rgba(129, 140, 248, 0.24); }
 
     html.light .bottom-nav {
-      background: rgba(255, 255, 255, 0.92);
-      border-top: 1px solid rgba(15, 23, 42, 0.08);
+      background: rgba(236, 240, 246, 0.96);
+      border-top: 1px solid rgba(15, 23, 42, 0.14);
+      box-shadow: 0 -6px 20px rgba(15, 23, 42, 0.08);
     }
     html.light .bottom-nav .view-tab {
       color: #64748b;
@@ -1489,19 +1490,18 @@
     html.light .bottom-nav .view-tab.active-cn,
     html.light .bottom-nav .view-tab.active-us,
     html.light .bottom-nav .view-tab.active-all {
-      background: transparent;
       box-shadow: none;
     }
-    html.light .bottom-nav .view-tab.active-cn { color: #0f172a; }
-    html.light .bottom-nav .view-tab.active-us { color: #2563eb; }
-    html.light .bottom-nav .view-tab.active-all { color: #4f46e5; }
+    html.light .bottom-nav .view-tab.active-cn { color: #0f172a; background: rgba(15, 23, 42, 0.08); }
+    html.light .bottom-nav .view-tab.active-us { color: #1d4ed8; background: rgba(37, 99, 235, 0.1); }
+    html.light .bottom-nav .view-tab.active-all { color: #4338ca; background: rgba(79, 70, 229, 0.1); }
     html.light .bottom-nav .tab-count {
-      background: #f1f5f9;
+      background: rgba(15, 23, 42, 0.07);
       color: #475569;
     }
-    html.light .bottom-nav .view-tab.active-cn .tab-count { background: rgba(15, 23, 42, 0.1); color: #0f172a; }
-    html.light .bottom-nav .view-tab.active-us .tab-count { background: rgba(37, 99, 235, 0.12); color: #2563eb; }
-    html.light .bottom-nav .view-tab.active-all .tab-count { background: rgba(79, 70, 229, 0.12); color: #4f46e5; }
+    html.light .bottom-nav .view-tab.active-cn .tab-count { background: rgba(15, 23, 42, 0.12); color: #0f172a; }
+    html.light .bottom-nav .view-tab.active-us .tab-count { background: rgba(37, 99, 235, 0.16); color: #1d4ed8; }
+    html.light .bottom-nav .view-tab.active-all .tab-count { background: rgba(79, 70, 229, 0.16); color: #4338ca; }
 
   </style>
 </head>
@@ -1520,7 +1520,7 @@
         </svg>
       </div>
       <h2 style="font-size:17px;font-weight:700;color:#ffffff;">个人资产监控台 · 已加密保护</h2>
-      <p style="font-size:12px;color:#9ca3af;margin-top:6px;">持仓底稿与网盘数据源均已 AES-GCM 加密<br/>支持系统钥匙串 / 面容 ID 自动填充解锁</p>
+      <p style="font-size:12px;color:#9ca3af;margin-top:6px;">持仓底稿与网盘数据源均已 AES-GCM 加密<br/>请输入访问密码解锁查看</p>
 
       <input type="text" name="username" value="portfolio-vault" autocomplete="username" tabindex="-1" aria-hidden="true" style="position:absolute;opacity:0;width:1px;height:1px;pointer-events:none;" />
       <div class="lock-input-wrap">
@@ -1530,12 +1530,12 @@
 
       <label class="lock-remember-row">
         <input id="vault-remember-checkbox" type="checkbox" checked />
-        <span>本次会话保持解锁（关闭页面自动锁定）</span>
+        <span>记住本机密码（下次打开直接进入）</span>
       </label>
 
       <button type="submit" id="vault-unlock-btn" class="lock-submit-btn">解锁进入看板</button>
       <div id="vault-error-msg" class="lock-error-msg"></div>
-      <div style="margin-top:12px;font-size:11px;color:#6b7280;">本地浏览器零上传解密 · 不向本地持久化明文密码</div>
+      <div style="margin-top:12px;font-size:11px;color:#6b7280;">本地浏览器零上传解密 · 勾选后仅保存在本机</div>
     </form>
   </div>
 
@@ -2072,7 +2072,7 @@
       clearCanvasEl('netWorthCanvas');
     }
 
-    async function tryUnlockAndBoot(pwd, keepSessionFlag) {
+    async function tryUnlockAndBoot(pwd, rememberFlag) {
       const btn = document.getElementById('vault-unlock-btn');
       const errEl = document.getElementById('vault-error-msg');
       btn.disabled = true;
@@ -2084,13 +2084,12 @@
         DEFAULT_SHEET_URLS = payload.urls;
         BUILTIN_SNAPSHOT = payload.snapshot;
 
-        // 彻底清理历史版本的 localStorage 明文密码，仅按需保存在当前会话 sessionStorage
-        localStorage.removeItem('gpm_v6_saved_pwd');
-        if (keepSessionFlag) {
-          sessionStorage.setItem('gpm_v6_session_pwd', pwd);
+        if (rememberFlag) {
+          localStorage.setItem('gpm_v6_saved_pwd', pwd);
         } else {
-          sessionStorage.removeItem('gpm_v6_session_pwd');
+          localStorage.removeItem('gpm_v6_saved_pwd');
         }
+        sessionStorage.removeItem('gpm_v6_session_pwd');
 
         vaultUnlocked = true;
         document.body.classList.remove('locked');
@@ -2111,12 +2110,12 @@
 
     function handleManualUnlock() {
       const pwd = document.getElementById('vault-password-input').value.trim();
-      const keepSession = document.getElementById('vault-remember-checkbox').checked;
+      const remember = document.getElementById('vault-remember-checkbox').checked;
       if (!pwd) {
         document.getElementById('vault-error-msg').textContent = '请输入解锁密码';
         return;
       }
-      tryUnlockAndBoot(pwd, keepSession);
+      tryUnlockAndBoot(pwd, remember);
     }
 
     function lockVaultNow(clearLocalCache = false) {
@@ -2194,14 +2193,12 @@
 
     async function bootstrapLockScreen() {
       const inp = document.getElementById('vault-password-input');
-      // 启动即清除历史版本遗留的 localStorage 明文密码
-      localStorage.removeItem('gpm_v6_saved_pwd');
 
       try { const p = JSON.parse(localStorage.getItem('gpm_v6_prefs') || '{}'); applyThemeMode(p.themeMode || 'light'); } catch(e) { applyThemeMode('light'); }
-      const sessionPwd = sessionStorage.getItem('gpm_v6_session_pwd');
-      if (sessionPwd) {
-        inp.value = sessionPwd;
-        await tryUnlockAndBoot(sessionPwd, true);
+      const savedPwd = localStorage.getItem('gpm_v6_saved_pwd');
+      if (savedPwd) {
+        inp.value = savedPwd;
+        await tryUnlockAndBoot(savedPwd, true);
       } else {
         setTimeout(() => inp.focus(), 120);
       }
