@@ -1,0 +1,2462 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="TSLA股权" />
+  <meta name="theme-color" content="#0b0f17" id="meta-theme-color" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='38' fill='%230b0f17'/%3E%3Cpath d='M36 52h108v16H99v74H81V68H36V52z' fill='%232563eb'/%3E%3Crect x='36' y='112' width='22' height='30' rx='4' fill='%2310b981'/%3E%3Crect x='122' y='92' width='22' height='50' rx='4' fill='%23f59e0b'/%3E%3C/svg%3E" />
+  <title>TSLA 员工股权实时看板 · 本地导入版</title>
+  <style>
+    /* =========================================================================
+       零外部 CDN 依赖 · 自适应浅色/深色主题 + iOS 刘海屏/灵动岛安全区
+       纯空壳版：不含任何持仓数据，所有表格数据仅保存在本机 localStorage
+       ========================================================================= */
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --content: #f0f2f5;
+      --border: #dfe4ec;
+      --card-border: #e7ebf2;
+      --fg: #111827;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-fg: #ffffff;
+      --secondary: #eef2f7;
+      --secondary-fg: #1f2937;
+      --success: #059669;
+      --warning: #d97706;
+      --error: #dc2626;
+      --chart-1: #2563eb;
+      --chart-2: #0d9488;
+      --chart-3: #d97706;
+      --chart-4: #4f46e5;
+      --chart-5: #e11d48;
+      --shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+    }
+
+    html[data-theme="dark"] {
+      --bg: #0b0f17;
+      --card: #121826;
+      --content: #192132;
+      --border: #263147;
+      --card-border: #1e293b;
+      --fg: #f3f4f6;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --primary-fg: #ffffff;
+      --secondary: #1e293b;
+      --secondary-fg: #e2e8f0;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --error: #f43f5e;
+      --chart-1: #3b82f6;
+      --chart-2: #14b8a6;
+      --chart-3: #f59e0b;
+      --chart-4: #6366f1;
+      --chart-5: #fb7185;
+      --shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      background: var(--bg);
+      color: var(--fg);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      font-size: 14px;
+      line-height: 1.45;
+      overflow-x: hidden;
+      touch-action: manipulation;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    input, select, textarea {
+      font-family: inherit;
+      -webkit-user-select: auto;
+      user-select: auto;
+    }
+
+    .num {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hidden { display: none !important; }
+    .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .cursor-pointer { cursor: pointer; }
+
+    .container {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding-left: calc(12px + var(--safe-left));
+      padding-right: calc(12px + var(--safe-right));
+      padding-bottom: calc(84px + var(--safe-bottom));
+    }
+
+    /* 吸顶顶部栏 */
+    .top-header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      padding-top: calc(10px + var(--safe-top));
+      padding-left: calc(12px + var(--safe-left));
+      padding-right: calc(12px + var(--safe-right));
+    }
+    .hdr-inner { max-width: 1240px; margin: 0 auto; }
+    .hdr-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 10px;
+    }
+    .hdr-left {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px 16px;
+      min-width: 0;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: var(--primary);
+      color: var(--primary-fg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 12px;
+      letter-spacing: -0.02em;
+      flex-shrink: 0;
+    }
+    .title-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .main-title { font-size: 15px; font-weight: 600; line-height: 1.25; }
+    .meta-line { font-size: 12px; color: var(--muted); margin-top: 2px; max-width: 320px; }
+
+    .price-block { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+    .price-val { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+    .fx-block { display: flex; align-items: center; gap: 6px; font-size: 12px; }
+    .hdr-sep { border-left: 1px solid var(--border); padding-left: 12px; }
+
+    .actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .desk-actions { display: flex; align-items: center; gap: 6px; }
+    .mobile-only { display: none !important; }
+
+    .btn {
+      background: var(--secondary);
+      color: var(--secondary-fg);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      cursor: pointer;
+      transition: opacity 0.15s ease, border-color 0.15s ease;
+    }
+    .btn:active { opacity: 0.78; }
+    .btn.active {
+      background: var(--primary);
+      color: var(--primary-fg);
+      border-color: var(--primary);
+    }
+    .btn-danger {
+      color: var(--error);
+      border-color: color-mix(in srgb, var(--error) 35%, transparent);
+      background: color-mix(in srgb, var(--error) 8%, transparent);
+    }
+    .btn-lg { padding: 10px 18px; font-size: 13px; font-weight: 600; border-radius: 10px; }
+    .btn-sm { padding: 3px 8px; border-radius: 6px; font-size: 12px; }
+    .select-ctrl {
+      background: var(--secondary);
+      color: var(--secondary-fg);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 6px 8px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    /* 抽屉 */
+    .drawer {
+      padding: 10px 0 12px;
+      border-top: 1px solid var(--card-border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+    }
+    .drawer-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .input-ctrl {
+      background: var(--content);
+      color: var(--fg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 5px 8px;
+      font-size: 12px;
+      width: 108px;
+      outline: none;
+    }
+
+    /* 桌面顶部 Tab */
+    .desk-tabs {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      margin-bottom: -1px;
+    }
+    .desk-tabs::-webkit-scrollbar { display: none; }
+    .tab-btn {
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      color: var(--muted);
+      padding: 9px 14px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: color 0.15s, border-color 0.15s;
+    }
+    .tab-btn.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+      font-weight: 600;
+    }
+
+    /* iOS 风格移动端底部 Tab Bar */
+    .bottom-nav {
+      display: none;
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 40;
+      background: var(--card);
+      border-top: 1px solid var(--border);
+      padding: 6px calc(6px + var(--safe-right)) calc(6px + var(--safe-bottom)) calc(6px + var(--safe-left));
+    }
+    .bnav-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; }
+    .bnav-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 6px 2px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .bnav-btn.active {
+      color: var(--primary);
+      background: color-mix(in srgb, var(--primary) 10%, transparent);
+      font-weight: 600;
+    }
+    .bnav-btn svg { width: 19px; height: 19px; }
+
+    /* 语义色标签 */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+    .badge-sm { padding: 1px 6px; border-radius: 6px; font-size: 12px; }
+    .gain-text { color: var(--error); }
+    .loss-text { color: var(--success); }
+    .us-colors .gain-text { color: var(--success); }
+    .us-colors .loss-text { color: var(--error); }
+    .gain-bg { background: color-mix(in srgb, var(--error) 12%, transparent); color: var(--error); border: 1px solid color-mix(in srgb, var(--error) 28%, transparent); }
+    .loss-bg { background: color-mix(in srgb, var(--success) 12%, transparent); color: var(--success); border: 1px solid color-mix(in srgb, var(--success) 28%, transparent); }
+    .us-colors .gain-bg { background: color-mix(in srgb, var(--success) 12%, transparent); color: var(--success); border: 1px solid color-mix(in srgb, var(--success) 28%, transparent); }
+    .us-colors .loss-bg { background: color-mix(in srgb, var(--error) 12%, transparent); color: var(--error); border: 1px solid color-mix(in srgb, var(--error) 28%, transparent); }
+    .warn-bg { background: color-mix(in srgb, var(--warning) 14%, transparent); color: var(--warning); border: 1px solid color-mix(in srgb, var(--warning) 30%, transparent); }
+    .ok-bg { background: color-mix(in srgb, var(--success) 14%, transparent); color: var(--success); border: 1px solid color-mix(in srgb, var(--success) 30%, transparent); }
+    .info-bg { background: color-mix(in srgb, var(--primary) 12%, transparent); color: var(--primary); border: 1px solid color-mix(in srgb, var(--primary) 26%, transparent); }
+    .muted-bg { background: color-mix(in srgb, var(--muted) 12%, transparent); color: var(--muted); border: 1px solid var(--card-border); }
+
+    /* 卡片与栅格 */
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: var(--shadow);
+    }
+    .sub-panel {
+      background: var(--content);
+      border: 1px solid var(--card-border);
+      border-radius: 10px;
+      padding: 12px;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 16px;
+    }
+    .kpi-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      box-shadow: var(--shadow);
+    }
+    .kpi-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+    .kpi-head > span:last-child { white-space: nowrap; flex-shrink: 0; }
+    .kpi-val { font-size: 22px; font-weight: 700; margin-top: 6px; letter-spacing: -0.02em; }
+    .kpi-sub { font-size: 12px; margin-top: 3px; color: var(--muted); }
+    .kpi-foot {
+      margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--card-border);
+      display: flex; justify-content: space-between; gap: 6px; font-size: 12px; color: var(--muted);
+    }
+
+    .stack { display: flex; flex-direction: column; gap: 16px; margin-top: 16px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    .grid-12 { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; align-items: center; }
+    .col-5 { grid-column: span 5; }
+    .col-7 { grid-column: span 7; }
+
+    .sec-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+    .sec-title { font-size: 14px; font-weight: 600; }
+    .sec-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    /* 空壳导入页 */
+    .empty-shell {
+      max-width: 780px;
+      margin: 22px auto 0;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .quote-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .quote-metric {
+      background: var(--content);
+      border: 1px solid var(--card-border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .quote-metric-lbl { font-size: 12px; color: var(--muted); }
+    .quote-metric-val { font-size: 15px; font-weight: 700; margin-top: 3px; }
+    .quote-metric-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    .dropzone {
+      border: 2px dashed var(--border);
+      border-radius: 14px;
+      padding: 36px 20px;
+      text-align: center;
+      background: var(--content);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+    .dropzone.dragover {
+      border-color: var(--primary);
+      background: color-mix(in srgb, var(--primary) 8%, var(--content));
+    }
+    .dz-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      background: color-mix(in srgb, var(--primary) 12%, transparent);
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .dz-title { font-size: 16px; font-weight: 700; }
+    .dz-desc { font-size: 13px; color: var(--muted); max-width: 500px; line-height: 1.55; }
+    .dz-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 4px; }
+    .dz-tip {
+      font-size: 12px;
+      color: var(--muted);
+      padding: 8px 12px;
+      border-radius: 8px;
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      line-height: 1.5;
+    }
+    .global-drop-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: color-mix(in srgb, var(--bg) 82%, transparent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      pointer-events: none;
+    }
+    .global-drop-box {
+      border: 2px dashed var(--primary);
+      background: var(--card);
+      color: var(--fg);
+      border-radius: 18px;
+      padding: 36px 42px;
+      text-align: center;
+      font-size: 16px;
+      font-weight: 600;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.2);
+    }
+
+    /* 进度条与图表容器 */
+    .bar-track { height: 14px; width: 100%; border-radius: 999px; overflow: hidden; display: flex; background: var(--content); border: 1px solid var(--card-border); }
+    .bar-thin { height: 8px; width: 100%; border-radius: 999px; overflow: hidden; display: flex; background: var(--content); }
+    .donut-wrap { position: relative; width: 216px; height: 216px; margin: 0 auto; }
+    .donut-wrap canvas { width: 100%; height: 100%; display: block; }
+    .donut-center {
+      position: absolute; inset: 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; pointer-events: none; text-align: center; padding: 12px;
+    }
+    .legend-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .chart-box { width: 100%; height: 240px; }
+    .chart-box canvas { width: 100%; height: 100%; display: block; }
+    .scroll-x { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .chart-min-espp { min-width: 520px; height: 256px; }
+    .chart-min-cal { min-width: 560px; height: 256px; }
+    .chart-min-espp canvas, .chart-min-cal canvas { width: 100%; height: 100%; display: block; }
+
+    /* 表格 */
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th { text-align: left; color: var(--muted); font-weight: 500; padding: 8px 6px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    td { padding: 10px 6px; border-bottom: 1px solid var(--card-border); vertical-align: top; }
+    tr.row-hover:hover { background: color-mix(in srgb, var(--fg) 4%, transparent); }
+    .tr { text-align: right; }
+
+    /* Grant 展开卡 */
+    .grant-card { background: var(--content); border: 1px solid var(--card-border); border-radius: 10px; overflow: hidden; }
+    .grant-btn {
+      width: 100%; text-align: left; background: transparent; border: none; color: inherit;
+      padding: 14px; cursor: pointer; display: flex; flex-direction: column; gap: 10px;
+    }
+    .grant-stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; font-size: 12px; }
+    .grant-detail { background: var(--card); border-top: 1px solid var(--card-border); padding: 8px 14px 14px; overflow-x: auto; }
+
+    /* 滑块与横幅 */
+    input[type="range"] { width: 100%; accent-color: var(--primary); }
+    .banner {
+      margin-top: 12px; padding: 10px 12px; border-radius: 12px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px;
+    }
+    .toast-box {
+      position: fixed; right: 16px; bottom: calc(82px + var(--safe-bottom)); z-index: 60;
+      display: flex; flex-direction: column; gap: 8px; pointer-events: none;
+    }
+    .toast {
+      padding: 8px 12px; border-radius: 10px; font-size: 12px; background: var(--card);
+      border: 1px solid var(--border); box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .spinning { animation: spin 0.8s linear infinite; }
+
+    /* 响应式断点 */
+    @media (max-width: 1023px) {
+      .kpi-grid, .quote-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-2 { grid-template-columns: 1fr; }
+      .col-5, .col-7 { grid-column: span 12; }
+    }
+    @media (min-width: 768px) {
+      #mobile-tools-drawer { display: none !important; }
+    }
+    @media (max-width: 767px) {
+      .desk-actions, .desk-tabs { display: none !important; }
+      .hdr-sep { border-left: none; padding-left: 0; }
+      .mobile-only { display: inline-flex !important; }
+      .bottom-nav { display: block; }
+      .container { padding-bottom: calc(92px + var(--safe-bottom)); }
+      .kpi-val { font-size: 19px; }
+      .price-val { font-size: 20px; }
+      .grid-3, .legend-grid { grid-template-columns: 1fr; }
+      .grant-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .meta-line { max-width: 240px; }
+      .panel { padding: 12px; }
+      .dropzone { padding: 26px 14px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <header class="top-header">
+      <div class="hdr-inner">
+        <div class="hdr-row">
+          <div class="hdr-left">
+            <div class="brand">
+              <div class="brand-mark">TSLA</div>
+              <div style="min-width:0">
+                <div class="title-row">
+                  <h1 class="main-title">股权激励实时看板</h1>
+                  <span id="session-badge" class="badge muted-bg">休市</span>
+                </div>
+                <div id="quote-meta" class="meta-line truncate">正在拉取最新行情...</div>
+              </div>
+            </div>
+
+            <div class="price-block hdr-sep">
+              <span id="hdr-price" class="num price-val">$384.24</span>
+              <span id="hdr-change" class="badge badge-sm loss-bg num">-$1.59 (-0.41%)</span>
+              <span id="sim-indicator" class="badge warn-bg hidden">模拟价</span>
+            </div>
+
+            <div class="fx-block hdr-sep">
+              <span style="color:var(--muted)">USD/CNY</span>
+              <button id="fx-edit-btn" type="button" class="btn btn-sm num">6.6629</button>
+              <span id="fx-tag" style="color:var(--muted)">参考</span>
+            </div>
+          </div>
+
+          <div class="actions">
+            <button id="btn-refresh" type="button" class="btn" title="刷新 TSLA 报价与 USD/CNY 汇率">
+              <svg id="refresh-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg>
+              <span class="desk-actions">刷新</span>
+            </button>
+            <button id="btn-privacy" type="button" class="btn hidden">隐藏</button>
+            <div class="desk-actions">
+              <select id="sel-auto" aria-label="自动刷新" class="select-ctrl">
+                <option value="0">自动: 关</option>
+                <option value="30">自动: 30s</option>
+                <option value="60" selected>自动: 60s</option>
+              </select>
+              <button id="btn-currency" type="button" class="btn hidden">双币</button>
+              <button id="btn-color" type="button" class="btn">红涨绿跌</button>
+              <button id="btn-theme" type="button" class="btn">主题</button>
+              <button id="btn-data-menu" type="button" class="btn">数据/导入</button>
+            </div>
+            <button id="btn-mobile-tools" type="button" class="btn mobile-only">工具</button>
+          </div>
+        </div>
+
+        <div id="mobile-tools-drawer" class="drawer hidden">
+          <div class="drawer-group">
+            <select id="sel-auto-m" aria-label="自动刷新" class="select-ctrl">
+              <option value="0">自动: 关</option>
+              <option value="30">自动: 30s</option>
+              <option value="60" selected>自动: 60s</option>
+            </select>
+            <button id="btn-currency-m" type="button" class="btn hidden">币种: 双币</button>
+            <button id="btn-color-m" type="button" class="btn">红涨绿跌</button>
+            <button id="btn-theme-m" type="button" class="btn">主题</button>
+            <button id="btn-data-menu-m" type="button" class="btn">导入Excel/备份</button>
+          </div>
+        </div>
+
+        <div id="data-drawer" class="drawer hidden">
+          <div class="drawer-group">
+            <label class="btn active">
+              导入 BenefitHistory.xlsx
+              <input id="input-xlsx" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" class="hidden" />
+            </label>
+            <button id="btn-export-json" type="button" class="btn hidden">导出 JSON 备份</button>
+            <label class="btn">
+              导入 JSON
+              <input id="input-json" type="file" accept=".json,application/json" class="hidden" />
+            </label>
+            <button id="btn-clear-data" type="button" class="btn btn-danger hidden">清空本地数据</button>
+          </div>
+          <span id="data-source-note" style="color:var(--muted)">未导入持仓数据（仅保存于当前浏览器）</span>
+        </div>
+
+        <div id="fx-drawer" class="drawer hidden">
+          <div class="drawer-group">
+            <span style="color:var(--muted)">手动汇率 USD/CNY:</span>
+            <input id="fx-input" type="number" step="0.0001" min="5" max="10" class="input-ctrl num" />
+            <button id="fx-apply" type="button" class="btn active btn-sm">应用</button>
+            <button id="fx-boc" type="button" class="btn btn-sm">中行现汇买入 6.6523</button>
+            <button id="fx-snap" type="button" class="btn btn-sm">Xe中间价 6.6629</button>
+            <button id="fx-boc-mid" type="button" class="btn btn-sm">中行中间价 6.6998</button>
+          </div>
+          <button id="fx-close" type="button" class="btn btn-sm">收起</button>
+        </div>
+
+        <nav id="tabs-bar" class="desk-tabs hidden" role="tablist">
+          <button type="button" data-tab="overview" class="tab-btn active">总览</button>
+          <button type="button" data-tab="espp" class="tab-btn">ESPP 逐批盈亏</button>
+          <button type="button" data-tab="rsu" class="tab-btn">RSU 授予明细</button>
+          <button type="button" data-tab="calendar" class="tab-btn">未来归属日历</button>
+          <button type="button" data-tab="options" class="tab-btn">期权 &amp; 模拟</button>
+        </nav>
+      </div>
+    </header>
+
+    <div class="container">
+      <div id="status-banner" class="banner warn-bg hidden">
+        <span id="status-banner-text"></span>
+        <button id="status-banner-close" type="button" class="btn btn-sm" style="background:transparent;border:none;color:inherit;text-decoration:underline;">知道了</button>
+      </div>
+
+      <!-- 空壳待导入引导页（无本地持仓数据时展示） -->
+      <section id="empty-import-view" class="empty-shell">
+        <div class="panel">
+          <div class="sec-head" style="margin-bottom:10px">
+            <div>
+              <h2 class="sec-title">NASDAQ: TSLA 实时行情摘要</h2>
+              <p class="sec-sub" id="empty-quote-sub">自动每 60 秒更新 · 无需导入表格也可直接盯盘</p>
+            </div>
+            <span id="empty-fx-pill" class="badge info-bg num">USD/CNY 6.6629</span>
+          </div>
+          <div id="empty-quote-strip" class="quote-strip"></div>
+        </div>
+
+        <div id="import-dropzone" class="panel dropzone">
+          <div class="dz-icon">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          </div>
+          <div class="dz-title">导入你的 BenefitHistory.xlsx</div>
+          <p class="dz-desc">
+            当前页面为纯净空壳版，源码不含任何持仓记录。导入后由浏览器本地解析（ESPP / RSU / Options），数据仅保存在当前设备的 <span class="num">localStorage</span> 中，不会上传到任何服务器；后续每次更新只需重新拖入新版表格即可覆盖。
+          </p>
+          <div class="dz-actions">
+            <label class="btn active btn-lg cursor-pointer">
+              选择 Excel 文件 (.xlsx)
+              <input id="empty-input-xlsx" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" class="hidden" />
+            </label>
+            <label class="btn btn-lg cursor-pointer">
+              导入 JSON 备份
+              <input id="empty-input-json" type="file" accept=".json,application/json" class="hidden" />
+            </label>
+          </div>
+          <div class="dz-tip">
+            E*TRADE 导出路径：<span class="num">At Work → My Account → Benefit History → Download (.xlsx)</span><br />
+            桌面端支持直接拖拽 <span class="num">.xlsx</span> 文件到本区域；iPhone Safari 可点击按钮从「文件」App 选取。
+          </div>
+        </div>
+      </section>
+
+      <!-- 数据已导入后显示的核心看板 -->
+      <section id="kpi-grid" class="kpi-grid hidden"></section>
+
+      <main id="dashboard-main" class="stack hidden">
+        <!-- Tab 1: 总览 -->
+        <section id="view-overview" class="tab-panel stack" style="margin-top:0">
+          <div class="panel">
+            <div class="sec-head">
+              <h2 class="sec-title">权益构成总览</h2>
+              <span id="overview-share-summary" class="num" style="font-size:12px;color:var(--muted)"></span>
+            </div>
+            <div id="stack-bar" class="bar-track" style="margin-bottom:16px"></div>
+            <div class="grid-12">
+              <div class="col-5">
+                <div class="donut-wrap">
+                  <canvas id="chart-donut"></canvas>
+                  <div class="donut-center">
+                    <span style="font-size:12px;color:var(--muted)">含待归属总包</span>
+                    <span id="donut-center-val" class="num" style="font-size:18px;font-weight:700;margin-top:2px">$0</span>
+                    <span id="donut-center-sub" class="num" style="font-size:12px;color:var(--muted)">¥0</span>
+                  </div>
+                </div>
+              </div>
+              <div id="donut-legend" class="col-7 legend-grid"></div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="sec-head">
+              <h2 class="sec-title">TSLA 关键成本价位锚点轴</h2>
+              <span style="font-size:12px;color:var(--muted)">对比你的历史买入价、期权行权价与当前市场位置</span>
+            </div>
+            <div id="price-axis-wrap" class="scroll-x"></div>
+          </div>
+
+          <div class="grid-2">
+            <div class="panel">
+              <div class="sec-head">
+                <h2 class="sec-title">历史年度获得 / 买入股数分布</h2>
+                <span style="font-size:12px;color:var(--muted)">ESPP + RSU 归属 + 期权</span>
+              </div>
+              <div class="chart-box"><canvas id="chart-annual-shares"></canvas></div>
+            </div>
+            <div class="panel">
+              <div class="sec-head">
+                <h2 class="sec-title">关键节点与待办提示</h2>
+                <span style="font-size:12px;color:var(--muted)">基于本地日期自动计算</span>
+              </div>
+              <div id="highlights-list" style="display:flex;flex-direction:column;gap:10px"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Tab 2: ESPP -->
+        <section id="view-espp" class="tab-panel stack hidden" style="margin-top:0">
+          <div class="panel">
+            <div class="sec-head">
+              <div>
+                <h2 class="sec-title">ESPP 盈利来源拆解</h2>
+                <p class="sec-sub">总盈亏 = 「折扣 + Lookback 回溯价差」+「买入后持股涨跌」</p>
+              </div>
+              <div style="display:flex;flex-wrap:wrap;gap:12px;font-size:12px">
+                <label id="wrap-espp-transferred" class="cursor-pointer hidden" style="display:inline-flex;align-items:center;gap:6px">
+                  <input id="chk-espp-transferred" type="checkbox" style="accent-color:var(--primary)" />
+                  <span id="lbl-espp-transferred">计入转出股数</span>
+                </label>
+                <label id="wrap-espp-sold" class="cursor-pointer hidden" style="display:inline-flex;align-items:center;gap:6px">
+                  <input id="chk-espp-sold" type="checkbox" style="accent-color:var(--primary)" />
+                  <span>显示已清仓批次</span>
+                </label>
+              </div>
+            </div>
+            <div id="espp-decomp-cards" class="grid-4"></div>
+            <div id="espp-decomp-bar" style="margin-top:12px"></div>
+          </div>
+
+          <div class="panel">
+            <div class="sec-head">
+              <h2 class="sec-title">各批次买入价 vs 买入日 FMV vs 现价</h2>
+              <div style="display:flex;gap:12px;font-size:12px;color:var(--muted)">
+                <span style="display:inline-flex;align-items:center;gap:4px"><i style="width:10px;height:10px;border-radius:2px;background:var(--chart-1);display:inline-block"></i>买入价</span>
+                <span style="display:inline-flex;align-items:center;gap:4px"><i style="width:10px;height:10px;border-radius:2px;background:var(--chart-2);display:inline-block"></i>买入日FMV</span>
+                <span style="display:inline-flex;align-items:center;gap:4px"><i style="width:10px;height:10px;border-radius:2px;background:var(--chart-3);display:inline-block"></i>现价基准线</span>
+              </div>
+            </div>
+            <div id="espp-chart-wrap" class="scroll-x"><div class="chart-min-espp"><canvas id="chart-espp-lots"></canvas></div></div>
+          </div>
+
+          <div class="panel">
+            <div class="sec-head">
+              <h2 class="sec-title">ESPP 批次明细表</h2>
+              <div style="display:flex;align-items:center;gap:6px;font-size:12px">
+                <span style="color:var(--muted)">排序:</span>
+                <select id="sel-espp-sort" class="select-ctrl">
+                  <option value="date_desc">购买日 (新→旧)</option>
+                  <option value="date_asc">购买日 (旧→新)</option>
+                  <option value="price_asc">买入价 (低→高)</option>
+                  <option value="pnl_desc">盈亏额 (高→低)</option>
+                  <option value="pct_desc">收益率 (高→低)</option>
+                </select>
+              </div>
+            </div>
+            <div class="scroll-x">
+              <table style="min-width:780px">
+                <thead>
+                  <tr>
+                    <th>购买日 / 授权日</th>
+                    <th class="tr">股数</th>
+                    <th class="tr">买入价</th>
+                    <th class="tr">买入日FMV</th>
+                    <th class="tr">总成本</th>
+                    <th class="tr">当前市值</th>
+                    <th class="tr">浮盈亏</th>
+                    <th class="tr">收益率</th>
+                    <th class="tr">安全边际</th>
+                    <th>合格持有状态</th>
+                  </tr>
+                </thead>
+                <tbody id="espp-tbody"></tbody>
+              </table>
+            </div>
+            <p style="font-size:12px;color:var(--muted);margin-top:10px">注：拆股前（2022-08-25 1拆3前）已清仓批次保留原表未复权单价，仅作历史参考；合格持有期按授权日满 2 年且购买日满 1 年测算。</p>
+          </div>
+        </section>
+
+        <!-- Tab 3: RSU -->
+        <section id="view-rsu" class="tab-panel stack hidden" style="margin-top:0">
+          <div class="panel">
+            <div class="sec-head">
+              <div>
+                <h2 class="sec-title">RSU 授予包汇总（点击展开每期明细）</h2>
+                <p class="sec-sub">归属后盈亏以表格预提税记录的「应税收益 / 归属股数」作为归属日 FMV 成本基准</p>
+              </div>
+              <span id="rsu-summary-pill" class="badge info-bg num"></span>
+            </div>
+            <div id="rsu-grants-list" style="display:flex;flex-direction:column;gap:12px"></div>
+          </div>
+        </section>
+
+        <!-- Tab 4: 归属日历 -->
+        <section id="view-calendar" class="tab-panel stack hidden" style="margin-top:0">
+          <div class="panel">
+            <div class="sec-head">
+              <div>
+                <h2 id="cal-heading" class="sec-title">未来归属年度预测</h2>
+                <p class="sec-sub">按当前 TSLA 价格与汇率动态估算，可拖动滑块模拟预提/综合税率</p>
+              </div>
+              <label style="display:flex;align-items:center;gap:8px;font-size:12px">
+                <span style="color:var(--muted);white-space:nowrap">预估税率</span>
+                <input id="cal-tax-slider" type="range" min="0" max="45" step="1" value="0" style="width:120px" />
+                <span id="cal-tax-val" class="num" style="font-weight:600;min-width:34px;text-align:right">0%</span>
+              </label>
+            </div>
+            <div id="cal-year-cards" class="grid-3"></div>
+          </div>
+
+          <div id="cal-chart-panel" class="panel">
+            <div class="sec-head">
+              <h2 id="cal-chart-title" class="sec-title">未来归属节点堆叠图（按 Grant）</h2>
+              <div id="cal-chart-legend" style="display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--muted)"></div>
+            </div>
+            <div class="scroll-x"><div class="chart-min-cal"><canvas id="chart-vest-cal"></canvas></div></div>
+          </div>
+
+          <div class="panel">
+            <h2 class="sec-title" style="margin-bottom:10px">归属倒计时清单</h2>
+            <div class="scroll-x">
+              <table style="min-width:660px">
+                <thead>
+                  <tr>
+                    <th>归属日期</th>
+                    <th class="tr">距今天数</th>
+                    <th class="tr">总股数</th>
+                    <th>Grant 组成拆解</th>
+                    <th class="tr">估值 (USD)</th>
+                    <th class="tr">估值 (CNY)</th>
+                  </tr>
+                </thead>
+                <tbody id="cal-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- Tab 5: 期权 & 模拟 -->
+        <section id="view-options" class="tab-panel stack hidden" style="margin-top:0">
+          <div class="panel">
+            <div class="sec-head">
+              <div>
+                <h2 id="opt-heading" class="sec-title">期权详情</h2>
+                <p id="opt-subtitle" class="sec-sub">导入表格后自动汇总展示可行权期权</p>
+              </div>
+              <span id="opt-status-pill" class="badge muted-bg">—</span>
+            </div>
+            <div id="opt-cards" class="grid-4"></div>
+            <div id="opt-progress" style="margin-top:14px"></div>
+            <div id="opt-extra-list" style="margin-top:14px;display:flex;flex-direction:column;gap:8px"></div>
+          </div>
+
+          <div class="panel">
+            <div class="sec-head">
+              <div>
+                <h2 class="sec-title">交互式目标价 &amp; 汇率模拟器</h2>
+                <p class="sec-sub">综合税率按透明口径测算：ESPP/已归属 RSU 仅对浮盈计税，未归属 RSU 按市值，NQ 期权按内在价值</p>
+              </div>
+              <div style="display:flex;gap:8px">
+                <button id="btn-sim-apply" type="button" class="btn active">应用到全局看板</button>
+                <button id="btn-sim-reset" type="button" class="btn">恢复实时行情</button>
+              </div>
+            </div>
+
+            <div class="grid-3" style="margin-bottom:14px">
+              <div class="sub-panel" style="display:flex;flex-direction:column;gap:8px">
+                <div style="display:flex;justify-content:space-between;font-size:12px">
+                  <span style="color:var(--muted)">目标 TSLA 股价</span>
+                  <span id="sim-price-out" class="num" style="font-weight:700;font-size:14px">$384.24</span>
+                </div>
+                <input id="sim-price" type="range" min="150" max="800" step="1" value="384" />
+                <div style="display:flex;flex-wrap:wrap;gap:6px">
+                  <button type="button" data-sim-p="250" class="btn btn-sm">$250</button>
+                  <button type="button" data-sim-p="350" class="btn btn-sm">$350</button>
+                  <button type="button" data-sim-p="450" class="btn btn-sm">$450</button>
+                  <button type="button" data-sim-p="500" class="btn btn-sm">$500</button>
+                  <button type="button" data-sim-p="650" class="btn btn-sm">$650</button>
+                </div>
+              </div>
+
+              <div class="sub-panel" style="display:flex;flex-direction:column;gap:8px">
+                <div style="display:flex;justify-content:space-between;font-size:12px">
+                  <span style="color:var(--muted)">假设 USD/CNY 汇率</span>
+                  <span id="sim-fx-out" class="num" style="font-weight:700;font-size:14px">6.6629</span>
+                </div>
+                <input id="sim-fx" type="range" min="6.00" max="7.60" step="0.01" value="6.66" />
+                <div style="display:flex;flex-wrap:wrap;gap:6px">
+                  <button type="button" data-sim-fx="6.50" class="btn btn-sm">6.50</button>
+                  <button type="button" data-sim-fx="6.70" class="btn btn-sm">6.70</button>
+                  <button type="button" data-sim-fx="7.00" class="btn btn-sm">7.00</button>
+                  <button type="button" data-sim-fx="7.30" class="btn btn-sm">7.30</button>
+                </div>
+              </div>
+
+              <div class="sub-panel" style="display:flex;flex-direction:column;gap:8px">
+                <div style="display:flex;justify-content:space-between;font-size:12px">
+                  <span style="color:var(--muted)">预估综合税率</span>
+                  <span id="sim-tax-out" class="num" style="font-weight:700;font-size:14px">0%</span>
+                </div>
+                <input id="sim-tax" type="range" min="0" max="45" step="1" value="0" />
+                <div style="display:flex;flex-wrap:wrap;gap:6px">
+                  <button type="button" data-sim-tax="0" class="btn btn-sm">税前</button>
+                  <button type="button" data-sim-tax="15" class="btn btn-sm">15%</button>
+                  <button type="button" data-sim-tax="25" class="btn btn-sm">25%</button>
+                  <button type="button" data-sim-tax="35" class="btn btn-sm">35%</button>
+                </div>
+              </div>
+            </div>
+
+            <div id="sim-summary-cards" class="grid-4" style="margin-bottom:14px"></div>
+
+            <div style="font-size:12px;font-weight:600;color:var(--muted);margin-bottom:8px">多情景敏感度矩阵（基于当前汇率与税率设置）</div>
+            <div class="scroll-x">
+              <table style="min-width:760px">
+                <thead>
+                  <tr>
+                    <th>情景</th>
+                    <th class="tr">假设股价</th>
+                    <th class="tr">ESPP 市值</th>
+                    <th class="tr">RSU 可售</th>
+                    <th class="tr">期权内在价值</th>
+                    <th class="tr">可售合计(税前)</th>
+                    <th class="tr">含待归属(税后)</th>
+                    <th class="tr">折合人民币(含待归属)</th>
+                  </tr>
+                </thead>
+                <tbody id="sim-matrix-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- iOS 风格移动端底部固定 Tab Bar（导入后显示） -->
+    <nav id="bottom-nav" class="bottom-nav hidden" aria-label="移动端主导航">
+      <div class="bnav-grid">
+        <button type="button" data-tab="overview" class="bnav-btn active">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h8V3H3zM13 21h8v-6h-8zM13 11h8V3h-8zM3 21h8v-4H3z"/></svg>
+          <span>总览</span>
+        </button>
+        <button type="button" data-tab="espp" class="bnav-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 14l4-4 4 3 5-6"/></svg>
+          <span>ESPP</span>
+        </button>
+        <button type="button" data-tab="rsu" class="bnav-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M8 14h4"/></svg>
+          <span>RSU</span>
+        </button>
+        <button type="button" data-tab="calendar" class="bnav-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+          <span>归属</span>
+        </button>
+        <button type="button" data-tab="options" class="bnav-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+          <span>期权</span>
+        </button>
+      </div>
+    </nav>
+
+    <div id="global-drop-overlay" class="global-drop-overlay hidden">
+      <div class="global-drop-box">松开即可在本地导入 BenefitHistory.xlsx</div>
+    </div>
+
+    <div id="toast-box" class="toast-box"></div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. 纯空壳默认结构（不含任何个人持仓数据，仅保留公开 TSLA 行情参考占位）
+    // =========================================================================
+    const EMPTY_EQUITY_DATA = {
+      meta: {
+        symbol: "TSLA",
+        exchange: "NASDAQ",
+        sourceFile: "",
+        sheetRefPrice: 0,
+        sheetRefPriceDate: "",
+        extractedAt: ""
+      },
+      snapshot: {
+        price: 384.24,
+        prevClose: 385.83,
+        open: 385.59,
+        high: 389.60,
+        low: 382.97,
+        week52High: 463.12,
+        week52Low: 297.38,
+        priceDate: "2026-12-29",
+        priceSource: "NASDAQ 收盘参考",
+        fxRate: 6.6629,
+        fxDate: "2026-12-30 UTC",
+        fxSource: "Xe 中间价参考",
+        fxBocBuy: 6.6523,
+        fxBocSell: 6.6803,
+        fxBocMid: 6.6998
+      },
+      espp: [],
+      rsu: [],
+      options: []
+    };
+
+    // =========================================================================
+    // 2. 应用状态、主题与本地存储
+    // =========================================================================
+    const STORE_KEY = 'tsla_equity_shell_v1';
+    const STORAGE_OK = (() => {
+      try { const t = '__t__'; localStorage.setItem(t, '1'); localStorage.removeItem(t); return true; } catch { return false; }
+    })();
+    function deepClone(o) { return JSON.parse(JSON.stringify(o)); }
+
+    const preferDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    const state = {
+      data: deepClone(EMPTY_EQUITY_DATA),
+      dataLabel: '',
+      live: {
+        price: EMPTY_EQUITY_DATA.snapshot.price,
+        prevClose: EMPTY_EQUITY_DATA.snapshot.prevClose,
+        open: EMPTY_EQUITY_DATA.snapshot.open,
+        high: EMPTY_EQUITY_DATA.snapshot.high,
+        low: EMPTY_EQUITY_DATA.snapshot.low,
+        priceSource: EMPTY_EQUITY_DATA.snapshot.priceSource,
+        priceTime: EMPTY_EQUITY_DATA.snapshot.priceDate + ' 收盘',
+        isLiveQuote: false,
+        fxRate: EMPTY_EQUITY_DATA.snapshot.fxRate,
+        fxSource: EMPTY_EQUITY_DATA.snapshot.fxSource,
+        fxTime: EMPTY_EQUITY_DATA.snapshot.fxDate,
+        fxManual: false,
+        isLiveFx: false,
+        sandboxBlocked: false,
+        lastRefreshAt: 0,
+      },
+      ui: {
+        tab: 'overview',
+        theme: preferDark ? 'dark' : 'light',
+        currency: 'BOTH',
+        colorMode: 'CN',
+        privacy: false,
+        autoSec: 60, // 默认开启 60 秒自动刷新
+        includeTransferred: false,
+        showSoldEspp: false,
+        esppSort: 'date_desc',
+        expandedGrants: {},
+        calTaxRate: 0,
+        simActive: false,
+        simPrice: EMPTY_EQUITY_DATA.snapshot.price,
+        simFx: EMPTY_EQUITY_DATA.snapshot.fxRate,
+        simTaxRate: 0,
+      }
+    };
+
+    function hasHoldings() {
+      return (state.data.espp && state.data.espp.length > 0) ||
+             (state.data.rsu && state.data.rsu.length > 0) ||
+             (state.data.options && state.data.options.length > 0);
+    }
+
+    function applyTheme() {
+      document.documentElement.setAttribute('data-theme', state.ui.theme);
+      document.getElementById('meta-theme-color').setAttribute('content', state.ui.theme === 'dark' ? '#0b0f17' : '#f4f6f9');
+      const lbl = state.ui.theme === 'dark' ? '深色' : '浅色';
+      document.getElementById('btn-theme').textContent = lbl;
+      document.getElementById('btn-theme-m').textContent = `主题: ${lbl}`;
+    }
+
+    function loadSavedState() {
+      if (!STORAGE_OK) return;
+      try {
+        const raw = localStorage.getItem(STORE_KEY);
+        if (!raw) return;
+        const saved = JSON.parse(raw);
+        if (saved.data && Array.isArray(saved.data.espp) && Array.isArray(saved.data.rsu) && Array.isArray(saved.data.options)) {
+          state.data = saved.data;
+          if (!state.data.snapshot) state.data.snapshot = deepClone(EMPTY_EQUITY_DATA.snapshot);
+          if (!state.data.meta) state.data.meta = deepClone(EMPTY_EQUITY_DATA.meta);
+          state.dataLabel = saved.dataLabel || '';
+        }
+        if (saved.ui) {
+          Object.assign(state.ui, saved.ui);
+          state.ui.simActive = false;
+        }
+        if (saved.liveCache && saved.liveCache.price > 0) {
+          state.live.price = saved.liveCache.price;
+          state.live.prevClose = saved.liveCache.prevClose || state.live.prevClose;
+          state.live.open = saved.liveCache.open || state.live.open;
+          state.live.high = saved.liveCache.high || state.live.high;
+          state.live.low = saved.liveCache.low || state.live.low;
+          state.live.priceSource = saved.liveCache.priceSource || '本地缓存';
+          state.live.priceTime = saved.liveCache.priceTime || '';
+          state.ui.simPrice = Math.round(state.live.price);
+          if (saved.liveCache.fxRate > 5 && saved.liveCache.fxRate < 10) {
+            state.live.fxRate = saved.liveCache.fxRate;
+            state.live.fxSource = saved.liveCache.fxSource || '本地缓存';
+            state.live.fxTime = saved.liveCache.fxTime || '';
+            state.live.fxManual = !!saved.liveCache.fxManual;
+            state.ui.simFx = Number(state.live.fxRate.toFixed(2));
+          }
+        }
+      } catch {}
+    }
+
+    function saveState() {
+      if (!STORAGE_OK) return;
+      try {
+        localStorage.setItem(STORE_KEY, JSON.stringify({
+          data: state.data, dataLabel: state.dataLabel, ui: state.ui,
+          liveCache: {
+            price: state.live.price, prevClose: state.live.prevClose,
+            open: state.live.open, high: state.live.high, low: state.live.low,
+            priceSource: state.live.priceSource, priceTime: state.live.priceTime,
+            fxRate: state.live.fxRate, fxSource: state.live.fxSource,
+            fxTime: state.live.fxTime, fxManual: state.live.fxManual
+          }
+        }));
+      } catch {}
+    }
+
+    // =========================================================================
+    // 3. 格式化工具
+    // =========================================================================
+    function getEffPrice() { return state.ui.simActive ? state.ui.simPrice : state.live.price; }
+    function getEffFx() { return state.ui.simActive ? state.ui.simFx : state.live.fxRate; }
+    function fmtNum(v, dec = 2) { return Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec }); }
+    function fmtUSD(v, showSign = false) {
+      if (state.ui.privacy) return '••••';
+      const n = Number(v || 0);
+      return `${n < 0 ? '-' : (showSign && n > 0 ? '+' : '')}$${fmtNum(Math.abs(n), 2)}`;
+    }
+    function fmtCNY(v, showSign = false) {
+      if (state.ui.privacy) return '••••';
+      const n = Number(v || 0);
+      return `${n < 0 ? '-' : (showSign && n > 0 ? '+' : '')}¥${fmtNum(Math.abs(n), 0)}`;
+    }
+    function fmtShares(q) { return state.ui.privacy ? '••' : String(Number(q || 0)); }
+    function fmtPct(v, showSign = true) {
+      const n = Number(v || 0);
+      return `${n < 0 ? '-' : (showSign && n > 0 ? '+' : '')}${Math.abs(n).toFixed(2)}%`;
+    }
+    function fmtMoneyPair(usd, showSign = false) {
+      const cny = usd * getEffFx();
+      if (state.ui.currency === 'USD') return { main: fmtUSD(usd, showSign), sub: '' };
+      if (state.ui.currency === 'CNY') return { main: fmtCNY(cny, showSign), sub: '' };
+      return { main: fmtUSD(usd, showSign), sub: `≈ ${fmtCNY(cny, showSign)}` };
+    }
+    function pnlCls(v) { return v > 0.004 ? 'gain-text' : (v < -0.004 ? 'loss-text' : ''); }
+    function pnlBgCls(v) { return v > 0.004 ? 'gain-bg' : (v < -0.004 ? 'loss-bg' : 'muted-bg'); }
+    function escHtml(s) {
+      return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+    function parseIsoDate(iso) { const [y, m, d] = String(iso || '').split('-').map(Number); return (!y || !m || !d) ? new Date(NaN) : new Date(y, m - 1, d); }
+    function addYears(iso, yr) { const dt = parseIsoDate(iso); dt.setFullYear(dt.getFullYear() + yr); return dt; }
+    function formatDate(dt) { return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`; }
+    function daysBetweenToday(dt) { const n = new Date(); return Math.ceil((dt.getTime() - new Date(n.getFullYear(), n.getMonth(), n.getDate()).getTime()) / 86400000); }
+    function getThemeVar(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || '#888'; }
+    function showToast(msg, type = 'info') {
+      const box = document.getElementById('toast-box');
+      const el = document.createElement('div');
+      el.className = `toast ${type === 'success' ? 'ok-bg' : (type === 'warn' ? 'warn-bg' : '')}`;
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity .2s'; setTimeout(() => el.remove(), 220); }, 2800);
+    }
+
+    // =========================================================================
+    // 4. 多源实时 TSLA 股价 & USD/CNY 汇率引擎（零 API Key，默认 60s 自动轮询）
+    // =========================================================================
+    function getUsMarketSession(now = new Date()) {
+      const parts = new Intl.DateTimeFormat('en-US', {
+        timeZone: 'America/New_York', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+      }).formatToParts(now);
+      const get = t => parts.find(p => p.type === t)?.value;
+      const wd = get('weekday');
+      const mins = Number(get('hour')) * 60 + Number(get('minute'));
+      if (wd === 'Sat' || wd === 'Sun') return { label: '周末休市', cls: 'muted-bg' };
+      if (mins >= 240 && mins < 570) return { label: '美股盘前', cls: 'warn-bg' };
+      if (mins >= 570 && mins < 960) return { label: '纳斯达克盘中', cls: 'ok-bg' };
+      if (mins >= 960 && mins < 1200) return { label: '美股盘后', cls: 'warn-bg' };
+      return { label: '美股休市', cls: 'muted-bg' };
+    }
+
+    function injectScript(url, charset = 'utf-8', timeoutMs = 6000) {
+      return new Promise((resolve, reject) => {
+        const sc = document.createElement('script');
+        sc.src = url; sc.charset = charset; sc.async = true;
+        let done = false;
+        const timer = setTimeout(() => { if (!done) { done = true; sc.remove(); reject(new Error('timeout')); } }, timeoutMs);
+        sc.onload = () => { if (!done) { done = true; clearTimeout(timer); sc.remove(); resolve(); } };
+        sc.onerror = () => { if (!done) { done = true; clearTimeout(timer); sc.remove(); reject(new Error('blocked')); } };
+        document.head.appendChild(sc);
+      });
+    }
+
+    async function fetchTencent() {
+      ['v_usTSLA', 'v_whUSDCNY', 'v_whUSDCNH'].forEach(k => { try { delete window[k]; } catch { window[k] = undefined; } });
+      await injectScript(`https://qt.gtimg.cn/q=usTSLA,whUSDCNY,whUSDCNH&_t=${Date.now()}`, 'gbk', 6000);
+      const out = { quote: null, fx: null };
+      if (window.v_usTSLA) {
+        const p = String(window.v_usTSLA).split('~');
+        const price = parseFloat(p[3]);
+        const prevClose = parseFloat(p[4]);
+        if (price > 0) {
+          out.quote = {
+            price,
+            prevClose: prevClose > 0 ? prevClose : state.live.prevClose,
+            open: parseFloat(p[5]) > 0 ? parseFloat(p[5]) : state.live.open,
+            high: parseFloat(p[33]) > 0 ? parseFloat(p[33]) : state.live.high,
+            low: parseFloat(p[34]) > 0 ? parseFloat(p[34]) : state.live.low,
+            time: p[30] ? p[30].slice(0, 16) : new Date().toLocaleTimeString('zh-CN', { hour12: false }),
+            source: '腾讯财经(NASDAQ)'
+          };
+        }
+      }
+      const cny = window.v_whUSDCNY ? parseFloat(String(window.v_whUSDCNY).split('~')[3]) : NaN;
+      const cnh = window.v_whUSDCNH ? parseFloat(String(window.v_whUSDCNH).split('~')[3]) : NaN;
+      const fx = (cny > 5 && cny < 10) ? cny : ((cnh > 5 && cnh < 10) ? cnh : NaN);
+      if (!isNaN(fx)) {
+        out.fx = { rate: fx, source: (cny > 5 && cny < 10) ? '腾讯汇率(CNY)' : '腾讯汇率(CNH)', time: new Date().toLocaleTimeString('zh-CN', { hour12: false }).slice(0, 5) };
+      }
+      return out;
+    }
+
+    function fetchEastmoneyQuote() {
+      return new Promise((resolve, reject) => {
+        const cbName = '__emCb_' + Date.now();
+        let done = false;
+        const timer = setTimeout(() => { if (!done) { done = true; cleanup(); reject(new Error('timeout')); } }, 6000);
+        const cleanup = () => {
+          clearTimeout(timer);
+          try { delete window[cbName]; } catch { window[cbName] = undefined; }
+          const el = document.getElementById(cbName);
+          if (el) el.remove();
+        };
+        window[cbName] = (res) => {
+          if (done) return;
+          done = true; cleanup();
+          const d = res && res.data;
+          if (!d) return reject(new Error('no data'));
+          const scale = Math.pow(10, Number(d.f152 || 2));
+          const price = Number(d.f43) / scale;
+          const prevClose = Number(d.f60) / scale;
+          if (price > 0) {
+            resolve({
+              price,
+              prevClose: prevClose > 0 ? prevClose : state.live.prevClose,
+              open: Number(d.f46) > 0 ? Number(d.f46) / scale : state.live.open,
+              high: Number(d.f44) > 0 ? Number(d.f44) / scale : state.live.high,
+              low: Number(d.f45) > 0 ? Number(d.f45) / scale : state.live.low,
+              time: new Date().toLocaleTimeString('zh-CN', { hour12: false }).slice(0, 5),
+              source: '东方财富(105.TSLA)'
+            });
+          } else reject(new Error('bad price'));
+        };
+        const sc = document.createElement('script');
+        sc.id = cbName; sc.async = true;
+        sc.src = `https://push2.eastmoney.com/api/qt/stock/get?secid=105.TSLA&fields=f43,f44,f45,f46,f58,f60,f152,f169,f170&cb=${cbName}&_t=${Date.now()}`;
+        sc.onerror = () => { if (!done) { done = true; cleanup(); reject(new Error('blocked')); } };
+        document.head.appendChild(sc);
+      });
+    }
+
+    async function fetchFallbackFx() {
+      for (const item of [
+        { url: 'https://open.er-api.com/v6/latest/USD', name: 'er-api.com' },
+        { url: 'https://api.frankfurter.app/latest?from=USD&to=CNY', name: 'frankfurter.app' }
+      ]) {
+        try {
+          const ctrl = new AbortController();
+          const t = setTimeout(() => ctrl.abort(), 5000);
+          const res = await fetch(item.url, { cache: 'no-store', signal: ctrl.signal });
+          clearTimeout(t);
+          if (!res.ok) continue;
+          const j = await res.json();
+          const rate = Number(j?.rates?.CNY);
+          if (rate > 5 && rate < 10) return { rate, source: item.name, time: new Date().toLocaleTimeString('zh-CN', { hour12: false }).slice(0, 5) };
+        } catch {}
+      }
+      return null;
+    }
+
+    let isRefreshing = false;
+    async function refreshMarketData(manual = false) {
+      if (isRefreshing) return;
+      isRefreshing = true;
+      document.getElementById('refresh-icon').classList.add('spinning');
+      let gotQuote = false, gotFx = false;
+      try {
+        try {
+          const t = await fetchTencent();
+          if (t.quote) {
+            Object.assign(state.live, {
+              price: t.quote.price, prevClose: t.quote.prevClose,
+              open: t.quote.open, high: t.quote.high, low: t.quote.low,
+              priceSource: t.quote.source, priceTime: t.quote.time,
+              isLiveQuote: true, sandboxBlocked: false
+            });
+            gotQuote = true;
+          }
+          if (t.fx && !state.live.fxManual) {
+            Object.assign(state.live, { fxRate: t.fx.rate, fxSource: t.fx.source, fxTime: t.fx.time, isLiveFx: true });
+            gotFx = true;
+          }
+        } catch {}
+        if (!gotQuote) {
+          try {
+            const q = await fetchEastmoneyQuote();
+            Object.assign(state.live, {
+              price: q.price, prevClose: q.prevClose,
+              open: q.open, high: q.high, low: q.low,
+              priceSource: q.source, priceTime: q.time,
+              isLiveQuote: true, sandboxBlocked: false
+            });
+            gotQuote = true;
+          } catch {}
+        }
+        if (!gotFx && !state.live.fxManual) {
+          const fx = await fetchFallbackFx();
+          if (fx) { Object.assign(state.live, { fxRate: fx.rate, fxSource: fx.source, fxTime: fx.time, isLiveFx: true }); gotFx = true; }
+        }
+        state.live.lastRefreshAt = Date.now();
+        if (gotQuote || gotFx) {
+          saveState();
+          if (!state.ui.simActive) {
+            state.ui.simPrice = Math.round(state.live.price);
+            state.ui.simFx = Number(state.live.fxRate.toFixed(2));
+          }
+          if (manual) showToast(`已更新${gotQuote ? '股价' : ''}${gotQuote && gotFx ? '与' : ''}${gotFx ? '汇率' : ''}`, 'success');
+        } else {
+          state.live.sandboxBlocked = true;
+          if (manual) showToast('无法连接外部行情接口，继续使用最近缓存或参考价', 'warn');
+        }
+      } finally {
+        isRefreshing = false;
+        document.getElementById('refresh-icon').classList.remove('spinning');
+        renderAll();
+      }
+    }
+
+    let autoTimer = null;
+    function applyAutoRefresh(sec) {
+      state.ui.autoSec = Number(sec) || 0;
+      if (autoTimer) { clearInterval(autoTimer); autoTimer = null; }
+      if (state.ui.autoSec > 0) autoTimer = setInterval(() => { if (!document.hidden) refreshMarketData(false); }, state.ui.autoSec * 1000);
+      document.getElementById('sel-auto').value = String(state.ui.autoSec);
+      document.getElementById('sel-auto-m').value = String(state.ui.autoSec);
+      saveState();
+    }
+
+    // =========================================================================
+    // 5. 浏览器端零依赖 BenefitHistory.xlsx 解析器（兼容中/英文导出列名）
+    // =========================================================================
+    async function unzipEntries(arrayBuffer) {
+      const bytes = new Uint8Array(arrayBuffer);
+      const view = new DataView(arrayBuffer);
+      const minOffset = Math.max(0, bytes.length - 65557);
+      let eocd = -1;
+      for (let i = bytes.length - 22; i >= minOffset; i--) {
+        if (view.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+      }
+      if (eocd < 0) throw new Error('无效的 ZIP/XLSX 文件结构');
+      const totalEntries = view.getUint16(eocd + 10, true);
+      const cdOffset = view.getUint32(eocd + 16, true);
+      const dec = new TextDecoder('utf-8');
+      const entries = {};
+      let ptr = cdOffset;
+      for (let idx = 0; idx < totalEntries; idx++) {
+        if (view.getUint32(ptr, true) !== 0x02014b50) break;
+        const method = view.getUint16(ptr + 10, true);
+        const compSize = view.getUint32(ptr + 20, true);
+        const fnLen = view.getUint16(ptr + 28, true);
+        const exLen = view.getUint16(ptr + 30, true);
+        const cmLen = view.getUint16(ptr + 32, true);
+        const localOffset = view.getUint32(ptr + 42, true);
+        const name = dec.decode(bytes.subarray(ptr + 46, ptr + 46 + fnLen));
+        ptr += 46 + fnLen + exLen + cmLen;
+        if (!name.endsWith('.xml') && !name.endsWith('.rels')) continue;
+        const lhFnLen = view.getUint16(localOffset + 26, true);
+        const lhExLen = view.getUint16(localOffset + 28, true);
+        const dataStart = localOffset + 30 + lhFnLen + lhExLen;
+        const compBytes = bytes.subarray(dataStart, dataStart + compSize);
+        if (method === 0) entries[name] = dec.decode(compBytes);
+        else if (method === 8) {
+          const ds = new DecompressionStream('deflate-raw');
+          const writer = ds.writable.getWriter();
+          writer.write(compBytes); writer.close();
+          entries[name] = dec.decode(await new Response(ds.readable).arrayBuffer());
+        } else throw new Error(`不支持的压缩方式: ${method}`);
+      }
+      return entries;
+    }
+
+    function excelDateToIso(raw) {
+      if (!raw) return '';
+      const s = String(raw).trim();
+      const months = { JAN:'01',FEB:'02',MAR:'03',APR:'04',MAY:'05',JUN:'06',JUL:'07',AUG:'08',SEP:'09',OCT:'10',NOV:'11',DEC:'12' };
+      let m = s.match(/^(\d{1,2})-([A-Za-z]{3})-(\d{4})$/);
+      if (m) return `${m[3]}-${months[m[2].toUpperCase()] || '01'}-${m[1].padStart(2, '0')}`;
+      m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+      if (m) return `${m[3]}-${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}`;
+      return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : s;
+    }
+    function cleanNumVal(raw, def = 0) {
+      if (raw === undefined || raw === null || raw === '') return def;
+      const n = parseFloat(String(raw).replace(/[$,%\s]/g, ''));
+      return isNaN(n) ? def : n;
+    }
+    function parseXmlSheetRows(xmlText, ss) {
+      const doc = new DOMParser().parseFromString(xmlText, 'application/xml');
+      const rows = [];
+      const rowNodes = doc.getElementsByTagName('row');
+      for (let i = 0; i < rowNodes.length; i++) {
+        const obj = { _row: Number(rowNodes[i].getAttribute('r') || i + 1) };
+        const cells = rowNodes[i].getElementsByTagName('c');
+        for (let j = 0; j < cells.length; j++) {
+          const c = cells[j];
+          const col = (c.getAttribute('r') || '').replace(/[^A-Z]/gi, '');
+          const t = c.getAttribute('t');
+          let val = '';
+          if (t === 's') { const v = c.getElementsByTagName('v')[0]; if (v) val = ss[Number(v.textContent)] ?? ''; }
+          else if (t === 'inlineStr') { const ts = c.getElementsByTagName('t'); for (let k = 0; k < ts.length; k++) val += ts[k].textContent || ''; }
+          else { const v = c.getElementsByTagName('v')[0]; if (v) val = v.textContent || ''; }
+          if (val !== '') obj[col] = val;
+        }
+        if (Object.keys(obj).length > 1) rows.push(obj);
+      }
+      return rows;
+    }
+    function normRowType(raw) { return String(raw || '').trim().toLowerCase(); }
+    function isPurchaseRow(a) { const t = normRowType(a); return t === '购买' || t === 'purchase'; }
+    function isEventRow(a) { const t = normRowType(a); return t === '活动' || t === 'event' || t === 'activity'; }
+    function isGrantRow(a) { const t = normRowType(a); return t === '授权' || t === 'grant'; }
+    function isScheduleRow(a) { const t = normRowType(a); return t === '行权时间表' || t === 'vest schedule' || t === 'vesting schedule'; }
+    function isTaxRow(a) { const t = normRowType(a); return t === '预提税' || t === 'tax withholding' || t === 'tax'; }
+
+    async function parseBenefitHistoryXlsx(arrayBuffer) {
+      const entries = await unzipEntries(arrayBuffer);
+      const ss = [];
+      if (entries['xl/sharedStrings.xml']) {
+        const sis = new DOMParser().parseFromString(entries['xl/sharedStrings.xml'], 'application/xml').getElementsByTagName('si');
+        for (let i = 0; i < sis.length; i++) {
+          const ts = sis[i].getElementsByTagName('t');
+          let str = ''; for (let j = 0; j < ts.length; j++) str += ts[j].textContent || '';
+          ss.push(str);
+        }
+      }
+      const wbDoc = new DOMParser().parseFromString(entries['xl/workbook.xml'], 'application/xml');
+      const relNodes = new DOMParser().parseFromString(entries['xl/_rels/workbook.xml.rels'], 'application/xml').getElementsByTagName('Relationship');
+      const relMap = {};
+      for (let i = 0; i < relNodes.length; i++) relMap[relNodes[i].getAttribute('Id')] = relNodes[i].getAttribute('Target');
+      const sheetRows = {};
+      const sheetNodes = wbDoc.getElementsByTagName('sheet');
+      for (let i = 0; i < sheetNodes.length; i++) {
+        const sn = sheetNodes[i];
+        const rid = sn.getAttribute('r:id') || sn.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id');
+        let target = String(relMap[rid] || '').replace(/^\/+/, '');
+        if (!target.startsWith('xl/')) target = 'xl/' + target;
+        if (entries[target]) sheetRows[sn.getAttribute('name') || ''] = parseXmlSheetRows(entries[target], ss);
+      }
+
+      // 1. ESPP
+      const esppKey = Object.keys(sheetRows).find(k => /espp/i.test(k)) || Object.keys(sheetRows)[0];
+      const esppLots = []; let curE = null;
+      for (const r of (sheetRows[esppKey] || []).slice(1)) {
+        if (isPurchaseRow(r.A)) {
+          curE = {
+            symbol: r.B || 'TSLA', purchaseDate: excelDateToIso(r.C), grantDate: excelDateToIso(r.J),
+            purchasePrice: cleanNumVal(r.D), grantFMV: cleanNumVal(r.L), purchaseFMV: cleanNumVal(r.M),
+            purchasedQty: Math.round(cleanNumVal(r.E)), netQty: Math.round(cleanNumVal(r.G)),
+            sellableQty: Math.round(cleanNumVal(r.H)), discountPct: cleanNumVal(r.K, 15),
+            qualified: r.N || '', source: r.O || 'Employee Contribution',
+            estMVSheet: cleanNumVal(r.I), activities: [], transferredQty: 0, soldQty: 0,
+            isPreSplitSold: false, isFullySold: false
+          };
+          esppLots.push(curE);
+        } else if (isEventRow(r.A) && curE) {
+          const qty = Math.round(cleanNumVal(r.V));
+          const evType = String(r.U || '').toUpperCase();
+          curE.activities.push({ date: excelDateToIso(r.T), type: evType, qty });
+          if (evType === 'TRANSFER') curE.transferredQty += qty;
+          if (evType === 'SELL') curE.soldQty += qty;
+        }
+      }
+      // 读取完全部活动后再标记已清仓与拆股前已清仓批次
+      for (const lot of esppLots) {
+        lot.isFullySold = lot.sellableQty === 0 && lot.transferredQty === 0 && lot.soldQty > 0;
+        lot.isPreSplitSold = lot.isFullySold && lot.purchaseDate && lot.purchaseDate < '2022-08-25';
+      }
+      esppLots.sort((a, b) => a.purchaseDate.localeCompare(b.purchaseDate));
+
+      // 2. RSU
+      const rsuKey = Object.keys(sheetRows).find(k => /restricted|rsu/i.test(k)) || Object.keys(sheetRows)[1];
+      const rsuGrants = []; let curR = null;
+      for (const r of (sheetRows[rsuKey] || []).slice(1)) {
+        if (isGrantRow(r.A)) {
+          const vested = Math.round(cleanNumVal(r.G)), sellable = Math.round(cleanNumVal(r.I));
+          curR = {
+            grantId: String(r.K || ''), symbol: r.B || 'TSLA', grantDate: excelDateToIso(r.C),
+            type: r.N || 'RSU', reason: r.AQ || '', granted: Math.round(cleanNumVal(r.E)),
+            vested, sellable, sold: vested - sellable, unvested: Math.round(cleanNumVal(r.M)),
+            estMVSheet: cleanNumVal(r.J), tranches: [], soldEvents: [], _taxMap: {}
+          };
+          rsuGrants.push(curR);
+        } else if (isEventRow(r.A) && curR) {
+          if (!['Shares vested', 'Shares released', 'Shares granted'].includes(r.W)) {
+            curR.soldEvents.push({ date: excelDateToIso(r.V), type: r.W || '', qty: Math.round(cleanNumVal(r.X)) });
+          }
+        } else if (isScheduleRow(r.A) && curR) {
+          curR.tranches.push({
+            trancheNo: Math.round(cleanNumVal(r.Y)), vestDate: excelDateToIso(r.Z),
+            granted: Math.round(cleanNumVal(r.AB)), vested: Math.round(cleanNumVal(r.AG)),
+            released: Math.round(cleanNumVal(r.AH)), sellable: Math.round(cleanNumVal(r.AJ)),
+            taxableGain: 0, unitVestFMV: 0
+          });
+        } else if (isTaxRow(r.A) && curR) {
+          const tno = Math.round(cleanNumVal(r.Y));
+          curR._taxMap[tno] = (curR._taxMap[tno] || 0) + cleanNumVal(r.AN);
+        }
+      }
+      for (const g of rsuGrants) {
+        const tm = g._taxMap; delete g._taxMap;
+        for (const tr of g.tranches) {
+          tr.taxableGain = Math.round((tm[tr.trancheNo] || 0) * 100) / 100;
+          tr.unitVestFMV = tr.vested > 0 ? Math.round((tr.taxableGain / tr.vested) * 10000) / 10000 : 0;
+        }
+        g.tranches = g.tranches.filter(t => t.granted > 0 || t.vested > 0 || t.sellable > 0);
+        g.tranches.sort((a, b) => a.vestDate.localeCompare(b.vestDate));
+      }
+      rsuGrants.sort((a, b) => a.grantDate.localeCompare(b.grantDate));
+
+      // 3. Options
+      const optKey = Object.keys(sheetRows).find(k => /option/i.test(k)) || Object.keys(sheetRows)[2];
+      const options = []; let curO = null;
+      for (const r of (sheetRows[optKey] || []).slice(1)) {
+        if (isGrantRow(r.A)) {
+          curO = {
+            grantId: String(r.I || ''), symbol: r.B || 'TSLA', grantDate: excelDateToIso(r.C),
+            expiryDate: '', type: r.M || 'NQ', reason: r.AE || '', status: r.O || 'ACCEPTED',
+            granted: Math.round(cleanNumVal(r.D)), exercisable: Math.round(cleanNumVal(r.F)),
+            strikePrice: cleanNumVal(r.E), estMVSheet: cleanNumVal(r.H), schedule: []
+          };
+          options.push(curO);
+        } else if (isScheduleRow(r.A) && curO) {
+          const qty = Math.round(cleanNumVal(r.X)), exp = excelDateToIso(r.AD);
+          if (exp && !curO.expiryDate) curO.expiryDate = exp;
+          if (qty > 0) curO.schedule.push({ vestDate: excelDateToIso(r.W), qty, accepted: Math.round(cleanNumVal(r.Y)), expiryDate: exp });
+        }
+      }
+
+      if (!esppLots.length && !rsuGrants.length && !options.length) {
+        throw new Error('未能识别 ESPP、RSU 或 Options 数据，请确认上传的是 E*TRADE BenefitHistory.xlsx');
+      }
+
+      // 动态推导原表估价基准价
+      let sheetRefPrice = 0;
+      const esppRef = esppLots.find(l => l.sellableQty > 0 && l.estMVSheet > 0);
+      if (esppRef) {
+        sheetRefPrice = Math.round((esppRef.estMVSheet / esppRef.sellableQty) * 100) / 100;
+      } else {
+        const rsuRef = rsuGrants.find(g => (g.sellable + g.unvested) > 0 && g.estMVSheet > 0);
+        if (rsuRef) sheetRefPrice = Math.round((rsuRef.estMVSheet / (rsuRef.sellable + rsuRef.unvested)) * 100) / 100;
+      }
+
+      return {
+        meta: {
+          symbol: 'TSLA', exchange: 'NASDAQ',
+          sourceFile: 'BenefitHistory.xlsx',
+          sheetRefPrice,
+          sheetRefPriceDate: '',
+          extractedAt: formatDate(new Date())
+        },
+        snapshot: deepClone(EMPTY_EQUITY_DATA.snapshot),
+        espp: esppLots, rsu: rsuGrants, options
+      };
+    }
+
+    // =========================================================================
+    // 6. 财务计算（全部动态兼容 0 / 1 / 多笔）
+    // =========================================================================
+    function calcMetrics(priceOverride = null, taxRateOverride = null) {
+      const price = priceOverride !== null ? priceOverride : getEffPrice();
+      const incTr = state.ui.includeTransferred;
+      const taxRate = taxRateOverride !== null ? taxRateOverride : 0;
+
+      let esppQty = 0, esppCost = 0, esppPFmv = 0, esppMinP = Infinity, esppMaxP = 0;
+      let esppTotalTransferred = 0, esppSoldCount = 0;
+      const esppActiveLots = [];
+      for (const lot of state.data.espp) {
+        esppTotalTransferred += Number(lot.transferredQty || 0);
+        if (lot.isFullySold || lot.isPreSplitSold) esppSoldCount++;
+        const qty = lot.sellableQty + (incTr ? (lot.transferredQty || 0) : 0);
+        if (qty > 0) {
+          esppQty += qty; esppCost += qty * lot.purchasePrice; esppPFmv += qty * lot.purchaseFMV;
+          esppMinP = Math.min(esppMinP, lot.purchasePrice); esppMaxP = Math.max(esppMaxP, lot.purchasePrice);
+          esppActiveLots.push({ lot, qty });
+        }
+      }
+      const esppMV = esppQty * price, esppAvgCost = esppQty > 0 ? esppCost / esppQty : 0;
+      const esppDiscountCushion = esppPFmv - esppCost, esppPostGain = esppMV - esppPFmv;
+      const esppPnL = esppMV - esppCost, esppPct = esppCost > 0 ? (esppPnL / esppCost) * 100 : 0;
+
+      let rsuSellable = 0, rsuUnvested = 0, rsuGranted = 0, rsuVested = 0, rsuSold = 0, rsuHeldBasis = 0;
+      let latestVestDate = '', latestVestFMV = 0;
+      const futureByDate = {};
+      const grantStats = state.data.rsu.map(g => {
+        rsuGranted += g.granted; rsuVested += g.vested; rsuSellable += g.sellable; rsuSold += g.sold; rsuUnvested += g.unvested;
+        let gBasis = 0;
+        for (const tr of g.tranches) {
+          if (tr.unitVestFMV > 0 && tr.vested > 0 && tr.vestDate >= latestVestDate) {
+            latestVestDate = tr.vestDate;
+            latestVestFMV = tr.unitVestFMV;
+          }
+          if (tr.sellable > 0 && tr.vested > 0) gBasis += tr.taxableGain * (tr.sellable / tr.vested);
+          if (tr.vested === 0 && tr.granted > 0) {
+            if (!futureByDate[tr.vestDate]) futureByDate[tr.vestDate] = [];
+            futureByDate[tr.vestDate].push({ grantId: g.grantId, reason: g.reason, qty: tr.granted });
+          }
+        }
+        rsuHeldBasis += gBasis;
+        const gMV = g.sellable * price;
+        return {
+          grant: g, heldBasis: gBasis, avgBasis: g.sellable > 0 ? gBasis / g.sellable : 0,
+          mv: gMV, pnl: gMV - gBasis, pct: gBasis > 0 ? ((gMV - gBasis) / gBasis) * 100 : 0,
+          unvestedMV: g.unvested * price
+        };
+      });
+      const rsuSellableMV = rsuSellable * price, rsuAvgBasis = rsuSellable > 0 ? rsuHeldBasis / rsuSellable : 0;
+      const rsuPnL = rsuSellableMV - rsuHeldBasis, rsuPct = rsuHeldBasis > 0 ? (rsuPnL / rsuHeldBasis) * 100 : 0;
+      const rsuUnvestedMV = rsuUnvested * price;
+      const futureSchedule = Object.keys(futureByDate).sort().map(dt => {
+        const items = futureByDate[dt];
+        return { date: dt, daysLeft: daysBetweenToday(parseIsoDate(dt)), qty: items.reduce((s, x) => s + x.qty, 0), items };
+      });
+
+      // Options 汇总（支持 0 / 1 / 多笔）
+      const options = state.data.options || [];
+      let optQty = 0, optExerciseCost = 0, optIntrinsic = 0, optItmQty = 0;
+      const optStats = options.map(o => {
+        const q = Number(o.exercisable || 0);
+        const strike = Number(o.strikePrice || 0);
+        const per = Math.max(0, price - strike);
+        const intr = per * q;
+        optQty += q;
+        optExerciseCost += q * strike;
+        optIntrinsic += intr;
+        if (price > strike) optItmQty += q;
+        return { opt: o, qty: q, strike, cost: q * strike, perShare: per, intrinsic: intr, itmPct: strike > 0 ? ((price - strike) / strike) * 100 : 0 };
+      });
+      const optStrike = optQty > 0 ? optExerciseCost / optQty : 0;
+      const optPerShare = optQty > 0 ? optIntrinsic / optQty : 0;
+      const optItmPct = optStrike > 0 ? ((price - optStrike) / optStrike) * 100 : 0;
+      const optLeverage = optIntrinsic > 0 ? (price * optQty) / optIntrinsic : 0;
+      const primaryOpt = options[0] || null;
+
+      const vestedTotal = esppMV + rsuSellableMV + optIntrinsic, grandTotal = vestedTotal + rsuUnvestedMV;
+      const vestedDelta = esppQty + rsuSellable + optItmQty, totalDelta = vestedDelta + rsuUnvested;
+      const esppTax = Math.max(0, esppPnL) * taxRate, rsuHeldTax = Math.max(0, rsuPnL) * taxRate;
+      const rsuUnvestedTax = rsuUnvestedMV * taxRate, optTax = optIntrinsic * taxRate;
+
+      return {
+        price, esppQty, esppCost, esppPFmv, esppMV, esppAvgCost,
+        esppMinP: isFinite(esppMinP) ? esppMinP : 0, esppMaxP,
+        esppDiscountCushion, esppPostGain, esppPnL, esppPct, esppActiveLots,
+        esppTotalTransferred, esppSoldCount,
+        rsuGranted, rsuVested, rsuSellable, rsuSold, rsuUnvested, rsuHeldBasis, rsuAvgBasis,
+        rsuSellableMV, rsuPnL, rsuPct, rsuUnvestedMV, grantStats, futureSchedule,
+        latestVestDate, latestVestFMV,
+        options, optStats, primaryOpt, optQty, optStrike, optExerciseCost, optPerShare, optIntrinsic, optItmPct, optLeverage,
+        vestedTotal, grandTotal, vestedDelta, totalDelta,
+        vestedAfterTax: vestedTotal - esppTax - rsuHeldTax - optTax,
+        grandAfterTax: grandTotal - esppTax - rsuHeldTax - rsuUnvestedTax - optTax,
+        totalTaxEst: esppTax + rsuHeldTax + rsuUnvestedTax + optTax
+      };
+    }
+
+    // =========================================================================
+    // 7. Canvas / SVG 图表绘制
+    // =========================================================================
+    function prepCanvas(id) {
+      const c = document.getElementById(id);
+      if (!c) return null;
+      const rect = c.getBoundingClientRect();
+      if (rect.width < 10 || rect.height < 10) return null;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      c.width = Math.round(rect.width * dpr); c.height = Math.round(rect.height * dpr);
+      const ctx = c.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, rect.width, rect.height);
+      return { ctx, w: rect.width, h: rect.height };
+    }
+
+    function drawDonutChart(m) {
+      const prep = prepCanvas('chart-donut'); if (!prep) return;
+      const { ctx, w, h } = prep, cx = w / 2, cy = h / 2, r = Math.min(w, h) * 0.42, lw = Math.max(16, r * 0.28);
+      const segs = [
+        { val: m.rsuSellableMV, color: getThemeVar('--chart-1') },
+        { val: m.esppMV, color: getThemeVar('--chart-2') },
+        { val: m.rsuUnvestedMV, color: getThemeVar('--chart-3') },
+        { val: m.optIntrinsic, color: getThemeVar('--chart-4') },
+      ].filter(s => s.val > 0);
+      const total = segs.reduce((s, x) => s + x.val, 0);
+      if (total <= 0) {
+        ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.strokeStyle = getThemeVar('--card-border'); ctx.lineWidth = lw; ctx.stroke();
+        return;
+      }
+      let start = -Math.PI / 2;
+      segs.forEach(s => {
+        const ang = (s.val / total) * Math.PI * 2;
+        ctx.beginPath(); ctx.arc(cx, cy, r, start + 0.015, start + ang - 0.015);
+        ctx.strokeStyle = s.color; ctx.lineWidth = lw; ctx.stroke();
+        start += ang;
+      });
+    }
+
+    function drawPriceAxis(m) {
+      const wrap = document.getElementById('price-axis-wrap');
+      const snap = state.data.snapshot || EMPTY_EQUITY_DATA.snapshot;
+      const w52Low = snap.week52Low || 297.38;
+      const w52High = snap.week52High || 463.12;
+      const anchors = [
+        { p: m.esppMinP, label: 'ESPP最低', row: 0, color: 'var(--chart-2)' },
+        { p: m.esppAvgCost, label: 'ESPP均价', row: 1, color: 'var(--chart-2)' },
+        { p: m.optStrike, label: '期权行权', row: 0, color: 'var(--chart-4)' },
+        { p: m.rsuAvgBasis, label: 'RSU均价', row: 1, color: 'var(--chart-1)' },
+        { p: m.esppMaxP, label: 'ESPP最高', row: 0, color: 'var(--chart-2)' },
+        { p: m.price, label: '当前价', row: 2, color: 'var(--primary)', current: true },
+        { p: m.latestVestFMV, label: '最新归属', row: 0, color: 'var(--chart-3)' },
+        { p: w52High, label: '52周高', row: 1, color: 'var(--muted)' },
+      ].filter(a => a.p > 0);
+      const minP = Math.floor(Math.min(...anchors.map(a => a.p), w52Low) / 10) * 10 - 15;
+      const maxP = Math.ceil(Math.max(...anchors.map(a => a.p), w52High) / 10) * 10 + 15;
+      const W = 820, H = 152, padL = 44, padR = 44, trackY = 74;
+      const xOf = p => padL + ((p - minP) / Math.max(1, maxP - minP)) * (W - padL - padR);
+      const rows = [[], [], []];
+      anchors.forEach(a => rows[a.row].push({ ...a, x: xOf(a.p) }));
+      rows.forEach(list => {
+        list.sort((a, b) => a.x - b.x);
+        for (let i = 1; i < list.length; i++) if (list[i].x - list[i - 1].x < 84) list[i].x = list[i - 1].x + 84;
+      });
+      const lineSvg = [];
+      for (let t = Math.ceil(minP / 50) * 50; t <= maxP; t += 50) {
+        const tx = xOf(t);
+        lineSvg.push(`<line x1="${tx}" y1="${trackY - 4}" x2="${tx}" y2="${trackY + 4}" stroke="var(--border)" />`);
+        lineSvg.push(`<text x="${tx}" y="${trackY + 18}" text-anchor="middle" fill="var(--muted)" font-size="12" font-family="ui-monospace,monospace">$${t}</text>`);
+      }
+      const nodesSvg = [];
+      anchors.forEach(a => {
+        const ax = xOf(a.p);
+        if (a.current) {
+          nodesSvg.push(`<line x1="${ax}" y1="${trackY - 12}" x2="${ax}" y2="${trackY + 26}" stroke="${a.color}" stroke-width="2.5" />`);
+          nodesSvg.push(`<circle cx="${ax}" cy="${trackY}" r="7" fill="${a.color}" stroke="var(--card)" stroke-width="2" />`);
+          nodesSvg.push(`<rect x="${ax - 44}" y="${trackY + 30}" width="88" height="24" rx="12" fill="var(--primary)" />`);
+          nodesSvg.push(`<text x="${ax}" y="${trackY + 46}" text-anchor="middle" fill="var(--primary-fg)" font-size="12" font-weight="600" font-family="ui-monospace,monospace">$${a.p.toFixed(2)}</text>`);
+        } else {
+          const ly = a.row === 0 ? 22 : 42;
+          const adj = rows[a.row].find(r => r.label === a.label);
+          const lx = adj ? Math.min(W - 44, Math.max(44, adj.x)) : ax;
+          nodesSvg.push(`<line x1="${ax}" y1="${trackY}" x2="${lx}" y2="${ly + 6}" stroke="var(--border)" stroke-dasharray="2,2" />`);
+          nodesSvg.push(`<circle cx="${ax}" cy="${trackY}" r="4.5" fill="${a.color}" stroke="var(--card)" stroke-width="1.5" />`);
+          nodesSvg.push(`<text x="${lx}" y="${ly}" text-anchor="middle" fill="var(--fg)" font-size="12" font-weight="500">${a.label} $${a.p.toFixed(0)}</text>`);
+        }
+      });
+      const pct52 = Math.max(0, Math.min(100, ((m.price - w52Low) / Math.max(1, w52High - w52Low)) * 100));
+      wrap.innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;min-width:680px;height:auto;display:block" role="img" aria-label="TSLA关键价格锚点轴">
+        <rect x="${padL}" y="${trackY - 4}" width="${W - padL - padR}" height="8" rx="4" fill="var(--content)" stroke="var(--card-border)" />
+        <rect x="${xOf(w52Low)}" y="${trackY - 4}" width="${Math.max(4, xOf(w52High) - xOf(w52Low))}" height="8" rx="4" fill="color-mix(in srgb, var(--primary) 20%, transparent)" />
+        ${lineSvg.join('')}${nodesSvg.join('')}
+        <text x="${W - padR}" y="${H - 6}" text-anchor="end" fill="var(--muted)" font-size="12">52周参考区间 $${w52Low.toFixed(0)}–$${w52High.toFixed(0)}（当前分位 ${pct52.toFixed(0)}%）</text>
+      </svg>`;
+    }
+
+    function drawAnnualSharesChart() {
+      const prep = prepCanvas('chart-annual-shares'); if (!prep) return;
+      const { ctx, w, h } = prep, yearsMap = {};
+      const ensure = y => (yearsMap[y] || (yearsMap[y] = { espp: 0, rsu: 0, opt: 0 }));
+      state.data.espp.forEach(l => {
+        if (!l.isPreSplitSold && l.purchaseDate) ensure(l.purchaseDate.slice(0, 4)).espp += l.sellableQty + (state.ui.includeTransferred ? (l.transferredQty || 0) : 0);
+      });
+      state.data.rsu.forEach(g => g.tranches.forEach(t => { if (t.vested > 0 && t.vestDate) ensure(t.vestDate.slice(0, 4)).rsu += t.vested; }));
+      state.data.options.forEach(o => (o.schedule || []).forEach(s => { if (s.vestDate) ensure(s.vestDate.slice(0, 4)).opt += s.qty; }));
+      const years = Object.keys(yearsMap).sort();
+      if (!years.length) {
+        ctx.fillStyle = getThemeVar('--muted'); ctx.font = '13px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('暂无年度股数记录', w / 2, h / 2);
+        return;
+      }
+      const maxVal = Math.max(10, ...years.map(y => yearsMap[y].espp + yearsMap[y].rsu + yearsMap[y].opt));
+      const padL = 34, padR = 12, padT = 22, padB = 30, plotW = w - padL - padR, plotH = h - padT - padB;
+      const fg = getThemeVar('--fg'), muted = getThemeVar('--muted'), border = getThemeVar('--card-border');
+      const c1 = getThemeVar('--chart-1'), c2 = getThemeVar('--chart-2'), c4 = getThemeVar('--chart-4');
+      ctx.strokeStyle = border; ctx.lineWidth = 1;
+      for (let i = 0; i <= 3; i++) {
+        const y = padT + (plotH * i) / 3;
+        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+        ctx.fillStyle = muted; ctx.font = '12px ui-monospace,monospace'; ctx.textAlign = 'right';
+        ctx.fillText(String(Math.round(maxVal * (1 - i / 3))), padL - 6, y + 4);
+      }
+      const bw = Math.min(44, (plotW / Math.max(1, years.length)) * 0.56);
+      years.forEach((yr, idx) => {
+        const d = yearsMap[yr], x = padL + (plotW / years.length) * (idx + 0.5) - bw / 2;
+        let curY = padT + plotH;
+        [[d.rsu, c1], [d.espp, c2], [d.opt, c4]].forEach(([v, col]) => { if (v > 0) { const bh = (v / maxVal) * plotH; curY -= bh; ctx.fillStyle = col; ctx.fillRect(x, curY, bw, bh); } });
+        if (!state.ui.privacy) { ctx.fillStyle = fg; ctx.font = '12px ui-monospace,monospace'; ctx.textAlign = 'center'; ctx.fillText(String(d.rsu + d.espp + d.opt), x + bw / 2, curY - 5); }
+        ctx.fillStyle = muted; ctx.font = '12px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(yr, x + bw / 2, h - 10);
+      });
+    }
+
+    function drawEsppLotsChart(m) {
+      const prep = prepCanvas('chart-espp-lots'); if (!prep) return;
+      const { ctx, w, h } = prep, lots = m.esppActiveLots.map(x => x.lot);
+      if (!lots.length) {
+        ctx.fillStyle = getThemeVar('--muted'); ctx.font = '13px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('暂无在持 ESPP 批次', w / 2, h / 2);
+        return;
+      }
+      const maxP = Math.max(m.price, ...lots.map(l => Math.max(l.purchasePrice, l.purchaseFMV))) * 1.16;
+      const padL = 44, padR = 98, padT = 24, padB = 34, plotW = w - padL - padR, plotH = h - padT - padB;
+      const muted = getThemeVar('--muted'), border = getThemeVar('--card-border');
+      const c1 = getThemeVar('--chart-1'), c2 = getThemeVar('--chart-2'), c3 = getThemeVar('--chart-3');
+      ctx.strokeStyle = border; ctx.lineWidth = 1;
+      for (let i = 0; i <= 4; i++) {
+        const y = padT + (plotH * i) / 4;
+        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+        ctx.fillStyle = muted; ctx.font = '12px ui-monospace,monospace'; ctx.textAlign = 'right';
+        ctx.fillText('$' + Math.round(maxP * (1 - i / 4)), padL - 6, y + 4);
+      }
+      const groupW = plotW / lots.length, bw = Math.min(22, groupW * 0.32);
+      lots.forEach((l, i) => {
+        const cx = padL + groupW * (i + 0.5), hBuy = (l.purchasePrice / maxP) * plotH, hFmv = (l.purchaseFMV / maxP) * plotH;
+        ctx.fillStyle = c1; ctx.fillRect(cx - bw - 1, padT + plotH - hBuy, bw, hBuy);
+        ctx.fillStyle = c2; ctx.fillRect(cx + 1, padT + plotH - hFmv, bw, hFmv);
+        ctx.fillStyle = muted; ctx.font = '12px ui-monospace,monospace'; ctx.textAlign = 'center';
+        ctx.fillText(l.purchaseDate.slice(2, 7), cx, h - 12);
+        const retPct = l.purchasePrice > 0 ? ((m.price - l.purchasePrice) / l.purchasePrice) * 100 : 0;
+        ctx.fillStyle = retPct >= 0 ? (state.ui.colorMode === 'CN' ? getThemeVar('--error') : getThemeVar('--success')) : (state.ui.colorMode === 'CN' ? getThemeVar('--success') : getThemeVar('--error'));
+        ctx.fillText(`${retPct >= 0 ? '+' : ''}${retPct.toFixed(0)}%`, cx, Math.min(padT + plotH - hBuy, padT + plotH - hFmv) - 6);
+      });
+      const liveY = padT + plotH - (m.price / maxP) * plotH;
+      ctx.save(); ctx.setLineDash([5, 4]); ctx.strokeStyle = c3; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(padL, liveY); ctx.lineTo(w - padR, liveY); ctx.stroke(); ctx.restore();
+      const pillY = Math.max(18, Math.min(h - 28, liveY - 10));
+      ctx.fillStyle = getThemeVar('--card');
+      ctx.strokeStyle = c3; ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(w - padR + 6, pillY, padR - 10, 22, 5);
+      else ctx.rect(w - padR + 6, pillY, padR - 10, 22);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = c3; ctx.font = 'bold 12px ui-monospace,monospace'; ctx.textAlign = 'center';
+      ctx.fillText(`$${m.price.toFixed(2)}`, w - padR + 6 + (padR - 10) / 2, pillY + 15);
+      ctx.font = '12px sans-serif';
+      ctx.fillText('现价基准', w - padR + 6 + (padR - 10) / 2, Math.max(12, pillY - 5));
+    }
+
+    function drawVestCalChart(m) {
+      const prep = prepCanvas('chart-vest-cal'); if (!prep) return;
+      const { ctx, w, h } = prep, sched = m.futureSchedule;
+      if (!sched.length) return;
+      const grantIds = [...new Set(sched.flatMap(s => s.items.map(i => i.grantId)))];
+      const palette = [getThemeVar('--chart-1'), getThemeVar('--chart-2'), getThemeVar('--chart-3'), getThemeVar('--chart-4'), getThemeVar('--chart-5')];
+      const colorMap = {}; grantIds.forEach((gid, i) => colorMap[gid] = palette[i % palette.length]);
+      document.getElementById('cal-chart-legend').innerHTML = grantIds.map(gid => {
+        const g = state.data.rsu.find(x => x.grantId === gid);
+        return `<span style="display:inline-flex;align-items:center;gap:4px"><i style="width:10px;height:10px;border-radius:2px;background:${colorMap[gid]};display:inline-block"></i>#${escHtml(gid)}${g && g.reason ? ' (' + escHtml(g.reason) + ')' : ''}</span>`;
+      }).join('');
+      const maxQ = Math.max(5, ...sched.map(s => s.qty));
+      const padL = 34, padR = 12, padT = 22, padB = 34, plotW = w - padL - padR, plotH = h - padT - padB;
+      const muted = getThemeVar('--muted'), border = getThemeVar('--card-border'), fg = getThemeVar('--fg');
+      ctx.strokeStyle = border; ctx.lineWidth = 1;
+      for (let i = 0; i <= 3; i++) {
+        const y = padT + (plotH * i) / 3;
+        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+        ctx.fillStyle = muted; ctx.font = '12px ui-monospace,monospace'; ctx.textAlign = 'right';
+        ctx.fillText(String(Math.round(maxQ * (1 - i / 3))), padL - 6, y + 4);
+      }
+      const bw = Math.min(34, (plotW / sched.length) * 0.62);
+      sched.forEach((s, i) => {
+        const x = padL + (plotW / sched.length) * (i + 0.5) - bw / 2;
+        let curY = padT + plotH;
+        s.items.forEach(item => { const bh = (item.qty / maxQ) * plotH; curY -= bh; ctx.fillStyle = colorMap[item.grantId]; ctx.fillRect(x, curY, bw, bh); });
+        if (!state.ui.privacy) { ctx.fillStyle = fg; ctx.font = '12px ui-monospace,monospace'; ctx.textAlign = 'center'; ctx.fillText(String(s.qty), x + bw / 2, curY - 5); }
+        ctx.fillStyle = muted; ctx.font = '12px ui-monospace,monospace'; ctx.textAlign = 'center'; ctx.fillText(s.date.slice(2, 7), x + bw / 2, h - 12);
+      });
+    }
+
+    // =========================================================================
+    // 8. 渲染空壳页与各功能视图
+    // =========================================================================
+    function renderHeader() {
+      document.getElementById('app').classList.toggle('us-colors', state.ui.colorMode === 'US');
+      const loaded = hasHoldings();
+      const p = getEffPrice(), fx = getEffFx(), diff = p - state.live.prevClose;
+      const diffPct = state.live.prevClose > 0 ? (diff / state.live.prevClose) * 100 : 0;
+      document.getElementById('hdr-price').textContent = `$${p.toFixed(2)}`;
+      const ch = document.getElementById('hdr-change');
+      ch.textContent = `${diff >= 0 ? '+' : '-'}$${Math.abs(diff).toFixed(2)} (${fmtPct(diffPct)})`;
+      ch.className = `badge badge-sm num ${pnlBgCls(diff)}`;
+      const sess = getUsMarketSession();
+      const sb = document.getElementById('session-badge');
+      sb.textContent = sess.label; sb.className = `badge ${sess.cls}`;
+      document.getElementById('sim-indicator').classList.toggle('hidden', !loaded || !state.ui.simActive);
+      document.getElementById('fx-edit-btn').textContent = fx.toFixed(4);
+      document.getElementById('fx-tag').textContent = (loaded && state.ui.simActive) ? '模拟' : (state.live.fxManual ? '手动' : (state.live.isLiveFx ? '实时' : '参考'));
+      document.getElementById('quote-meta').textContent = (loaded && state.ui.simActive)
+        ? `模拟价 $${p.toFixed(2)} / 汇率 ${fx.toFixed(4)}（基准: $${state.live.price.toFixed(2)}）`
+        : `${state.live.priceSource} · ${state.live.priceTime} · 汇率: ${state.live.fxSource}`;
+
+      const curLabel = state.ui.currency === 'BOTH' ? '双币' : state.ui.currency;
+      const colLabel = state.ui.colorMode === 'CN' ? '红涨绿跌' : '绿涨红跌';
+      document.getElementById('btn-privacy').classList.toggle('hidden', !loaded);
+      document.getElementById('btn-currency').classList.toggle('hidden', !loaded);
+      document.getElementById('btn-currency-m').classList.toggle('hidden', !loaded);
+      document.getElementById('btn-export-json').classList.toggle('hidden', !loaded);
+      document.getElementById('btn-clear-data').classList.toggle('hidden', !loaded);
+      document.getElementById('btn-privacy').textContent = state.ui.privacy ? '显示' : '隐藏';
+      document.getElementById('btn-privacy').classList.toggle('active', state.ui.privacy);
+      document.getElementById('btn-currency').textContent = curLabel;
+      document.getElementById('btn-currency-m').textContent = `币种: ${curLabel}`;
+      document.getElementById('btn-color').textContent = colLabel;
+      document.getElementById('btn-color-m').textContent = colLabel;
+      document.getElementById('data-source-note').textContent = loaded
+        ? `当前本地数据: ${state.dataLabel || '已导入表格'}`
+        : '未导入持仓数据（仅保存于当前浏览器）';
+
+      const banner = document.getElementById('status-banner');
+      if (state.live.sandboxBlocked && !state.live.isLiveQuote && !state.ui.simActive && !banner.dataset.dismissed) {
+        banner.classList.remove('hidden');
+        document.getElementById('status-banner-text').textContent = `当前网络无法访问实时行情源，暂使用参考价（$${state.live.price.toFixed(2)} / ${state.live.fxRate.toFixed(4)}），可点击刷新重试。`;
+      } else banner.classList.add('hidden');
+    }
+
+    function renderEmptyView() {
+      const snap = EMPTY_EQUITY_DATA.snapshot;
+      const fx = state.live.fxRate;
+      document.getElementById('empty-fx-pill').textContent = `USD/CNY ${fx.toFixed(4)} ${state.live.fxManual ? '手动' : (state.live.isLiveFx ? '实时' : '参考')}`;
+      document.getElementById('empty-quote-sub').textContent = state.ui.autoSec > 0
+        ? `自动每 ${state.ui.autoSec} 秒更新 · 无需导入表格也可直接盯盘`
+        : '自动更新已关闭（可在顶部重新开启）· 无需导入表格也可直接盯盘';
+      document.getElementById('empty-quote-strip').innerHTML = `
+        <div class="quote-metric">
+          <div class="quote-metric-lbl">今开 / 昨收</div>
+          <div class="quote-metric-val num">$${Number(state.live.open || snap.open).toFixed(2)}</div>
+          <div class="quote-metric-sub num">昨收 $${Number(state.live.prevClose || snap.prevClose).toFixed(2)}</div>
+        </div>
+        <div class="quote-metric">
+          <div class="quote-metric-lbl">日内区间</div>
+          <div class="quote-metric-val num">$${Number(state.live.low || snap.low).toFixed(2)}</div>
+          <div class="quote-metric-sub num">最高 $${Number(state.live.high || snap.high).toFixed(2)}</div>
+        </div>
+        <div class="quote-metric">
+          <div class="quote-metric-lbl">52 周参考区间</div>
+          <div class="quote-metric-val num">$${snap.week52Low.toFixed(2)}–$${snap.week52High.toFixed(2)}</div>
+          <div class="quote-metric-sub num">来源: ${escHtml(state.live.priceSource)}</div>
+        </div>
+        <div class="quote-metric">
+          <div class="quote-metric-lbl">中行参考汇率</div>
+          <div class="quote-metric-val num">${snap.fxBocBuy.toFixed(4)}</div>
+          <div class="quote-metric-sub num">现汇买入 · 中间价 ${snap.fxBocMid.toFixed(4)}</div>
+        </div>`;
+    }
+
+    function renderKpis(m) {
+      const p1 = fmtMoneyPair(m.vestedTotal), p1All = fmtMoneyPair(m.grandTotal);
+      const p2 = fmtMoneyPair(m.esppMV), p2Pnl = fmtMoneyPair(m.esppPnL, true);
+      const p3 = fmtMoneyPair(m.rsuSellableMV), p3Pnl = fmtMoneyPair(m.rsuPnL, true), p3Unv = fmtMoneyPair(m.rsuUnvestedMV);
+      const p4 = fmtMoneyPair(m.optIntrinsic);
+      document.getElementById('kpi-grid').innerHTML = `
+        <div class="kpi-card">
+          <div class="kpi-head"><span>当前可变现总权益</span><span class="badge badge-sm info-bg">Vested</span></div>
+          <div class="kpi-val num">${p1.main}</div>
+          ${p1.sub ? `<div class="kpi-sub num">${p1.sub}</div>` : ''}
+          <div class="kpi-foot"><span>含待归属 ${fmtShares(m.rsuUnvested)} 股</span><span class="num" style="color:var(--fg);font-weight:600">${p1All.main}</span></div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-head"><span>ESPP 在持市值</span><span class="num">${fmtShares(m.esppQty)} 股</span></div>
+          <div class="kpi-val num">${p2.main}</div>
+          <div class="kpi-sub num ${pnlCls(m.esppPnL)}" style="font-weight:600">${m.esppQty > 0 ? `${p2Pnl.main} (${fmtPct(m.esppPct)})` : '无在持批次'}</div>
+          <div class="kpi-foot"><span>买入均价</span><span class="num">${m.esppQty > 0 ? '$' + m.esppAvgCost.toFixed(2) : '—'}</span></div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-head"><span>RSU 可售市值</span><span class="num">${fmtShares(m.rsuSellable)} 股</span></div>
+          <div class="kpi-val num">${p3.main}</div>
+          <div class="kpi-sub num ${pnlCls(m.rsuPnL)}" style="font-weight:600">${m.rsuSellable > 0 ? `归属后 ${p3Pnl.main} (${fmtPct(m.rsuPct)})` : '无可售股数'}</div>
+          <div class="kpi-foot"><span>均价 ${m.rsuSellable > 0 ? '$' + m.rsuAvgBasis.toFixed(2) : '—'}</span><span class="num">待 ${p3Unv.main}</span></div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-head"><span>期权内在价值 (NQ)</span><span class="num">${fmtShares(m.optQty)} 份</span></div>
+          <div class="kpi-val num">${p4.main}</div>
+          <div class="kpi-sub num">${m.optQty > 0 ? `行权价 $${m.optStrike.toFixed(2)} · 净差 $${m.optPerShare.toFixed(2)}/股` : '暂无可行权期权'}</div>
+          <div class="kpi-foot"><span>每波动 $1</span><span class="num" style="color:var(--fg);font-weight:600">±${fmtUSD(m.vestedDelta)}</span></div>
+        </div>`;
+    }
+
+    function renderOverview(m) {
+      const grand = m.grandTotal || 1;
+      const yrs = m.futureSchedule.map(s => s.date.slice(0, 4));
+      const unvLabel = yrs.length ? `RSU 待归属 (${yrs[0]}${yrs[yrs.length - 1] !== yrs[0] ? '–' + yrs[yrs.length - 1].slice(2) : ''})` : 'RSU 待归属';
+      const items = [
+        { name: 'RSU 已归属可售', qty: `${fmtShares(m.rsuSellable)} 股`, val: m.rsuSellableMV, color: 'var(--chart-1)' },
+        { name: state.ui.includeTransferred ? 'ESPP 含转出' : 'ESPP 在持', qty: `${fmtShares(m.esppQty)} 股`, val: m.esppMV, color: 'var(--chart-2)' },
+        { name: unvLabel, qty: `${fmtShares(m.rsuUnvested)} 股`, val: m.rsuUnvestedMV, color: 'var(--chart-3)' },
+        { name: 'NQ 期权内在价值', qty: `${fmtShares(m.optQty)} 份`, val: m.optIntrinsic, color: 'var(--chart-4)' },
+      ];
+      document.getElementById('overview-share-summary').textContent = `总敞口 Delta: ${fmtShares(m.vestedDelta)} 股(可售) / ${fmtShares(m.totalDelta)} 股(含待归属)`;
+      document.getElementById('stack-bar').innerHTML = items.map(it => `<div style="width:${(it.val / grand) * 100}%;background:${it.color}"></div>`).join('');
+      const cv = fmtMoneyPair(m.grandTotal);
+      document.getElementById('donut-center-val').textContent = cv.main;
+      document.getElementById('donut-center-sub').textContent = cv.sub || (state.ui.currency === 'CNY' ? fmtUSD(m.grandTotal) : fmtCNY(m.grandTotal * getEffFx()));
+      document.getElementById('donut-legend').innerHTML = items.map(it => {
+        const pair = fmtMoneyPair(it.val);
+        return `<div class="sub-panel" style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+          <div style="display:flex;align-items:center;gap:8px;min-width:0">
+            <span style="width:12px;height:12px;border-radius:3px;background:${it.color};flex-shrink:0"></span>
+            <div style="min-width:0"><div style="font-size:12px;font-weight:500" class="truncate">${it.name}</div><div class="num" style="font-size:12px;color:var(--muted)">${it.qty} · ${((it.val / grand) * 100).toFixed(1)}%</div></div>
+          </div>
+          <div style="text-align:right;flex-shrink:0"><div class="num" style="font-size:12px;font-weight:600">${pair.main}</div>${pair.sub ? `<div class="num" style="font-size:12px;color:var(--muted)">${pair.sub}</div>` : ''}</div>
+        </div>`;
+      }).join('');
+      drawPriceAxis(m); drawDonutChart(m); drawAnnualSharesChart();
+
+      const nextVest = m.futureSchedule[0];
+      const upQ = state.data.espp.filter(l => !l.isPreSplitSold && l.sellableQty > 0).map(l => {
+        const d2 = addYears(l.grantDate, 2), d1 = addYears(l.purchaseDate, 1), qDate = d2 > d1 ? d2 : d1;
+        return { lot: l, qDate, left: daysBetweenToday(qDate) };
+      }).filter(x => x.left > 0).sort((a, b) => a.left - b.left)[0];
+
+      const cards = [];
+      cards.push(`<div class="sub-panel" style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;font-size:12px">
+        <div><div style="font-weight:600">下一次 RSU 归属</div><div style="color:var(--muted);margin-top:2px">${nextVest ? `${nextVest.date} · 将归属 ${fmtShares(nextVest.qty)} 股（约 ${fmtUSD(nextVest.qty * m.price)}）` : '暂无未来归属计划'}</div></div>
+        <span class="badge badge-sm info-bg num">${nextVest ? `${nextVest.daysLeft} 天后` : '-'}</span>
+      </div>`);
+      cards.push(`<div class="sub-panel" style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;font-size:12px">
+        <div><div style="font-weight:600">下一批 ESPP 满合格持有期</div><div style="color:var(--muted);margin-top:2px">${upQ ? `${upQ.lot.purchaseDate} 买入批（${fmtShares(upQ.lot.sellableQty)} 股）将于 ${formatDate(upQ.qDate)} 满期` : (m.esppQty > 0 ? '全部在持 ESPP 已达标' : '暂无在持 ESPP 批次')}</div></div>
+        <span class="badge badge-sm ${upQ ? 'warn-bg' : 'ok-bg'} num">${upQ ? `${upQ.left} 天` : (m.esppQty > 0 ? '已达标' : '—')}</span>
+      </div>`);
+      const refP = Number(state.data.meta?.sheetRefPrice || 0);
+      if (refP > 0) {
+        const sDiff = m.price - refP, sTot = sDiff * m.vestedDelta;
+        cards.push(`<div class="sub-panel" style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;font-size:12px">
+          <div><div style="font-weight:600">相对 Excel 导出基准价变化</div><div style="color:var(--muted);margin-top:2px">原表估算基准 $${refP.toFixed(2)}，现价变动 ${sDiff >= 0 ? '+' : '-'}$${Math.abs(sDiff).toFixed(2)}/股</div></div>
+          <span class="num ${pnlCls(sTot)}" style="font-weight:600;white-space:nowrap">${fmtUSD(sTot, true)}</span>
+        </div>`);
+      }
+      if (m.primaryOpt) {
+        const expStr = m.primaryOpt.expiryDate || '';
+        const expDays = expStr ? daysBetweenToday(parseIsoDate(expStr)) : 0;
+        cards.push(`<div class="sub-panel" style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;font-size:12px">
+          <div><div style="font-weight:600">期权到期日</div><div style="color:var(--muted);margin-top:2px">#${escHtml(m.primaryOpt.grantId)}${expStr ? ` · ${expStr} 到期（剩余 ${(expDays / 365.25).toFixed(1)} 年）` : ''}</div></div>
+          <span class="badge badge-sm ${m.price > m.optStrike ? 'ok-bg' : 'warn-bg'} num">${fmtPct(m.optItmPct)}</span>
+        </div>`);
+      }
+      document.getElementById('highlights-list').innerHTML = cards.join('');
+    }
+
+    function renderEspp(m) {
+      const trWrap = document.getElementById('wrap-espp-transferred');
+      trWrap.classList.toggle('hidden', m.esppTotalTransferred <= 0);
+      document.getElementById('lbl-espp-transferred').textContent = `计入转出 ${m.esppTotalTransferred} 股`;
+      document.getElementById('wrap-espp-sold').classList.toggle('hidden', m.esppSoldCount <= 0);
+
+      const cCost = fmtMoneyPair(m.esppCost), cDisc = fmtMoneyPair(m.esppDiscountCushion, true);
+      const cPost = fmtMoneyPair(m.esppPostGain, true), cTot = fmtMoneyPair(m.esppPnL, true);
+      const discPct = m.esppCost > 0 ? (m.esppDiscountCushion / m.esppCost) * 100 : 0;
+      const postPct = m.esppPFmv > 0 ? (m.esppPostGain / m.esppPFmv) * 100 : 0;
+      document.getElementById('espp-decomp-cards').innerHTML = `
+        <div class="sub-panel"><div style="font-size:12px;color:var(--muted)">投入总成本 (${fmtShares(m.esppQty)} 股)</div><div class="num" style="font-size:18px;font-weight:700;margin-top:4px">${cCost.main}</div><div class="num" style="font-size:12px;color:var(--muted)">均价 ${m.esppQty > 0 ? '$' + m.esppAvgCost.toFixed(2) : '—'}</div></div>
+        <div class="sub-panel"><div style="font-size:12px;color:var(--muted)">折扣 + 回溯安全垫</div><div class="num ${pnlCls(m.esppDiscountCushion)}" style="font-size:18px;font-weight:700;margin-top:4px">${cDisc.main}</div><div class="num" style="font-size:12px;color:var(--muted)">相对成本 ${fmtPct(discPct)}</div></div>
+        <div class="sub-panel"><div style="font-size:12px;color:var(--muted)">买入后持股涨跌</div><div class="num ${pnlCls(m.esppPostGain)}" style="font-size:18px;font-weight:700;margin-top:4px">${cPost.main}</div><div class="num" style="font-size:12px;color:var(--muted)">相对买入日FMV ${fmtPct(postPct)}</div></div>
+        <div class="sub-panel"><div style="font-size:12px;color:var(--muted)">ESPP 总浮盈亏</div><div class="num ${pnlCls(m.esppPnL)}" style="font-size:18px;font-weight:700;margin-top:4px">${cTot.main}</div><div class="num ${pnlCls(m.esppPnL)}" style="font-size:12px">${fmtPct(m.esppPct)} ${cTot.sub ? '· ' + cTot.sub : ''}</div></div>`;
+      const absSum = Math.abs(m.esppDiscountCushion) + Math.abs(m.esppPostGain) || 1;
+      const wDisc = m.esppQty > 0 ? (Math.abs(m.esppDiscountCushion) / absSum) * 100 : 0;
+      const wPost = m.esppQty > 0 ? (Math.abs(m.esppPostGain) / absSum) * 100 : 0;
+      document.getElementById('espp-decomp-bar').innerHTML = `
+        <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:4px"><span>折扣+回溯贡献 ${wDisc.toFixed(1)}%</span><span>持股涨跌贡献 ${wPost.toFixed(1)}%</span></div>
+        <div class="bar-thin"><div style="width:${wDisc}%;background:var(--chart-2)"></div><div style="width:${wPost}%;background:var(--chart-1)"></div></div>`;
+
+      const rows = state.data.espp.filter(l => state.ui.showSoldEspp ? true : !(l.isPreSplitSold || l.isFullySold)).map(l => {
+        const activeQty = l.sellableQty + (state.ui.includeTransferred ? (l.transferredQty || 0) : 0);
+        const cost = activeQty * l.purchasePrice, mv = activeQty * m.price, pnl = mv - cost;
+        const pct = cost > 0 ? (pnl / cost) * 100 : 0, margin = m.price > 0 ? ((m.price - l.purchasePrice) / m.price) * 100 : 0;
+        const d2 = addYears(l.grantDate, 2), d1 = addYears(l.purchaseDate, 1), qDate = d2 > d1 ? d2 : d1;
+        return { lot: l, activeQty, cost, mv, pnl, pct, margin, qDate, qLeft: daysBetweenToday(qDate) };
+      });
+      const sorters = { date_desc: (a, b) => b.lot.purchaseDate.localeCompare(a.lot.purchaseDate), date_asc: (a, b) => a.lot.purchaseDate.localeCompare(b.lot.purchaseDate), price_asc: (a, b) => a.lot.purchasePrice - b.lot.purchasePrice, pnl_desc: (a, b) => b.pnl - a.pnl, pct_desc: (a, b) => b.pct - a.pct };
+      rows.sort(sorters[state.ui.esppSort] || sorters.date_desc);
+      document.getElementById('espp-tbody').innerHTML = rows.length ? rows.map(r => {
+        const l = r.lot;
+        if (l.isPreSplitSold || l.isFullySold) return `<tr class="row-hover" style="opacity:.65"><td><div class="num" style="font-weight:500">${l.purchaseDate}</div><div class="num" style="color:var(--muted)">授权 ${l.grantDate}</div></td><td class="tr num">0 (原${l.purchasedQty})</td><td class="tr num">$${l.purchasePrice.toFixed(2)}</td><td class="tr num">$${l.purchaseFMV.toFixed(2)}</td><td class="tr num">—</td><td class="tr num">—</td><td class="tr num">已售</td><td class="tr num">—</td><td class="tr num">—</td><td><span class="badge badge-sm muted-bg">${l.isPreSplitSold ? '拆股前已清仓' : '已清仓'}</span></td></tr>`;
+        const pnlPair = fmtMoneyPair(r.pnl, true);
+        const qBadge = r.qLeft <= 0 ? `<span class="badge badge-sm ok-bg">已满期</span>` : `<span class="badge badge-sm warn-bg">${formatDate(r.qDate)} 满期 (${r.qLeft}天)</span>`;
+        const trNote = l.transferredQty > 0 ? `<div style="color:var(--muted)">含转出 ${l.transferredQty} 股${state.ui.includeTransferred ? '(已计入)' : '(未计入)'}</div>` : '';
+        return `<tr class="row-hover"><td><div class="num" style="font-weight:500">${l.purchaseDate}</div><div class="num" style="color:var(--muted)">授权 ${l.grantDate}</div>${trNote}</td><td class="tr num" style="font-weight:500">${fmtShares(r.activeQty)}</td><td class="tr num" style="font-weight:600">$${l.purchasePrice.toFixed(2)}</td><td class="tr num" style="color:var(--muted)">$${l.purchaseFMV.toFixed(2)}</td><td class="tr num">${fmtUSD(r.cost)}</td><td class="tr num">${fmtUSD(r.mv)}</td><td class="tr num ${pnlCls(r.pnl)}" style="font-weight:600"><div>${pnlPair.main}</div>${pnlPair.sub ? `<div style="color:var(--muted);font-weight:400">${pnlPair.sub}</div>` : ''}</td><td class="tr num ${pnlCls(r.pct)}" style="font-weight:600">${fmtPct(r.pct)}</td><td class="tr num ${r.margin < 0 ? 'loss-text' : ''}">${r.margin.toFixed(1)}%</td><td>${qBadge}</td></tr>`;
+      }).join('') : `<tr><td colspan="10" style="text-align:center;color:var(--muted);padding:20px">表格中暂无 ESPP 在持记录</td></tr>`;
+      drawEsppLotsChart(m);
+    }
+
+    function renderRsu(m) {
+      document.getElementById('rsu-summary-pill').textContent = `总授予 ${fmtShares(m.rsuGranted)} · 已归属 ${fmtShares(m.rsuVested)} · 可售 ${fmtShares(m.rsuSellable)} · 待归属 ${fmtShares(m.rsuUnvested)}`;
+      if (!m.grantStats.length) {
+        document.getElementById('rsu-grants-list').innerHTML = `<div class="sub-panel" style="text-align:center;color:var(--muted);padding:24px">表格中暂无 RSU 授予记录</div>`;
+        return;
+      }
+      document.getElementById('rsu-grants-list').innerHTML = m.grantStats.map(gs => {
+        const g = gs.grant, exp = !!state.ui.expandedGrants[g.grantId], vp = g.granted > 0 ? (g.vested / g.granted) * 100 : 0;
+        const mvPair = fmtMoneyPair(gs.mv), pnlPair = fmtMoneyPair(gs.pnl, true), unvPair = fmtMoneyPair(gs.unvestedMV);
+        const rowsHtml = g.tranches.map(t => {
+          const fut = t.vested === 0, tp = !fut && t.sellable > 0 ? (m.price - t.unitVestFMV) * t.sellable : 0;
+          const pct = !fut && t.unitVestFMV > 0 ? ((m.price - t.unitVestFMV) / t.unitVestFMV) * 100 : 0;
+          const st = fut ? `<span class="badge badge-sm info-bg">待归属</span>` : (t.sellable > 0 ? `<span class="badge badge-sm ok-bg">持有可售</span>` : `<span class="badge badge-sm muted-bg">已卖出</span>`);
+          return `<tr class="row-hover"><td class="num">#${t.trancheNo}</td><td class="num">${t.vestDate}</td><td class="tr num">${fmtShares(t.granted)}</td><td class="tr num">${fut ? '—' : fmtShares(t.sellable)}</td><td class="tr num">${fut ? '—' : '$' + t.unitVestFMV.toFixed(2)}</td><td class="tr num">${fut ? fmtUSD(t.granted * m.price) : (t.sellable > 0 ? fmtUSD(t.sellable * m.price) : '—')}</td><td class="tr num ${t.sellable > 0 ? pnlCls(tp) : ''}">${t.sellable > 0 ? `${fmtUSD(tp, true)} (${fmtPct(pct)})` : '—'}</td><td>${st}</td></tr>`;
+        }).join('');
+        return `<div class="grant-card">
+          <button type="button" data-grant-toggle="${escHtml(g.grantId)}" class="grant-btn">
+            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px">
+              <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px"><span class="num" style="font-weight:700;font-size:14px">#${escHtml(g.grantId)}</span><span class="badge badge-sm info-bg">${escHtml(g.reason || 'RSU')}</span><span class="num" style="font-size:12px;color:var(--muted)">授予日 ${escHtml(g.grantDate)}</span></div>
+              <div style="display:flex;align-items:center;gap:10px"><span class="num" style="font-weight:700;font-size:14px">${mvPair.main}</span><span style="font-size:12px;color:var(--muted)">${exp ? '收起 ▲' : '明细 ▼'}</span></div>
+            </div>
+            <div class="grant-stats">
+              <div><span style="color:var(--muted)">进度</span><div class="num" style="font-weight:500">${fmtShares(g.vested)}/${fmtShares(g.granted)} (${vp.toFixed(0)}%)</div></div>
+              <div><span style="color:var(--muted)">可售/已售</span><div class="num" style="font-weight:500">${fmtShares(g.sellable)} / ${fmtShares(g.sold)}</div></div>
+              <div><span style="color:var(--muted)">归属均价</span><div class="num" style="font-weight:500">${g.sellable > 0 ? '$' + gs.avgBasis.toFixed(2) : '—'}</div></div>
+              <div><span style="color:var(--muted)">归属后盈亏</span><div class="num ${pnlCls(gs.pnl)}" style="font-weight:500">${g.sellable > 0 ? `${pnlPair.main} (${fmtPct(gs.pct)})` : '—'}</div></div>
+              <div><span style="color:var(--muted)">待归属估算</span><div class="num" style="font-weight:500">${g.unvested > 0 ? `${fmtShares(g.unvested)}股 · ${unvPair.main}` : '已全部归属'}</div></div>
+            </div>
+            <div class="bar-thin" style="background:var(--card)"><div style="width:${vp}%;background:var(--chart-1)"></div></div>
+          </button>
+          ${exp ? `<div class="grant-detail"><table style="min-width:600px"><thead><tr><th>期次</th><th>归属日</th><th class="tr">授予</th><th class="tr">可售</th><th class="tr">归属FMV</th><th class="tr">当前估算</th><th class="tr">归属后盈亏</th><th>状态</th></tr></thead><tbody>${rowsHtml}</tbody></table></div>` : ''}
+        </div>`;
+      }).join('');
+    }
+
+    function renderCalendar(m) {
+      const taxR = state.ui.calTaxRate / 100, fx = getEffFx();
+      document.getElementById('cal-tax-slider').value = String(state.ui.calTaxRate);
+      document.getElementById('cal-tax-val').textContent = `${state.ui.calTaxRate}%`;
+      const byYear = {}; m.futureSchedule.forEach(s => { const y = s.date.slice(0, 4); byYear[y] = (byYear[y] || 0) + s.qty; });
+      const years = Object.keys(byYear).sort();
+
+      document.getElementById('cal-heading').textContent = years.length
+        ? `${years[0]}${years.length > 1 ? '–' + years[years.length - 1] : ''} 年度待归属预测`
+        : '未来归属年度预测';
+      document.getElementById('cal-chart-title').textContent = m.futureSchedule.length
+        ? `${m.futureSchedule.length} 个归属节点堆叠图（按 Grant）`
+        : '归属节点堆叠图';
+      document.getElementById('cal-chart-panel').classList.toggle('hidden', m.futureSchedule.length === 0);
+
+      if (!years.length) {
+        document.getElementById('cal-year-cards').innerHTML = `<div class="sub-panel" style="grid-column:1 / -1;text-align:center;color:var(--muted);padding:20px">当前导入表格中暂无未来待归属 RSU 节点</div>`;
+        document.getElementById('cal-tbody').innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:20px">暂无未来归属计划</td></tr>`;
+        return;
+      }
+      document.getElementById('cal-year-cards').innerHTML = years.map(yr => {
+        const q = byYear[yr] || 0, u = q * m.price * (1 - taxR);
+        return `<div class="sub-panel"><div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted)"><span>${yr} 年待归属</span><span class="num" style="color:var(--fg);font-weight:600">${fmtShares(q)} 股</span></div><div class="num" style="font-size:20px;font-weight:700;margin-top:6px">${fmtUSD(u)}</div><div class="num" style="font-size:12px;color:var(--muted);margin-top:2px">≈ ${fmtCNY(u * fx)}（${taxR > 0 ? '税后' : '税前'}）</div></div>`;
+      }).join('');
+      document.getElementById('cal-tbody').innerHTML = m.futureSchedule.map(s => {
+        const u = s.qty * m.price * (1 - taxR);
+        const bd = s.items.map(i => `<span class="badge badge-sm muted-bg num" style="margin:0 4px 3px 0">#${escHtml(i.grantId)}${i.reason ? '(' + escHtml(i.reason) + ')' : ''} ×${fmtShares(i.qty)}</span>`).join('');
+        return `<tr class="row-hover"><td class="num" style="font-weight:500">${s.date}</td><td class="tr num" style="${s.daysLeft <= 90 ? 'color:var(--primary);font-weight:600' : 'color:var(--muted)'}">${s.daysLeft >= 0 ? s.daysLeft + ' 天' : '已到期'}</td><td class="tr num" style="font-weight:600">${fmtShares(s.qty)}</td><td>${bd}</td><td class="tr num">${fmtUSD(u)}</td><td class="tr num" style="color:var(--muted)">${fmtCNY(u * fx)}</td></tr>`;
+      }).join('');
+      drawVestCalChart(m);
+    }
+
+    function renderOptionsAndSim(m) {
+      const heading = document.getElementById('opt-heading');
+      const sub = document.getElementById('opt-subtitle');
+      const st = document.getElementById('opt-status-pill');
+      const extra = document.getElementById('opt-extra-list');
+
+      if (!m.options.length || m.optQty <= 0) {
+        heading.textContent = '期权详情';
+        sub.textContent = '当前表格中暂无可行权期权记录';
+        st.textContent = '无期权'; st.className = 'badge muted-bg';
+        document.getElementById('opt-cards').innerHTML = `<div class="sub-panel" style="grid-column:1 / -1;text-align:center;color:var(--muted);padding:18px">暂无可行权期权，下方仍可模拟 ESPP 与 RSU 情景</div>`;
+        document.getElementById('opt-progress').innerHTML = '';
+        extra.innerHTML = '';
+      } else if (m.options.length === 1) {
+        const o = m.options[0];
+        const schedCount = (o.schedule || []).length;
+        heading.textContent = `${o.type || 'NQ'} 期权详情 · Grant #${o.grantId}`;
+        sub.textContent = `${o.reason || '员工期权'} · ${fmtShares(o.exercisable)} 份可行权${schedCount ? `（${schedCount} 个归属节点）` : ''}`;
+        const itm = m.price > m.optStrike;
+        st.textContent = itm ? `价内 ${fmtPct(m.optItmPct)}` : `价外 ${fmtPct(m.optItmPct)}`;
+        st.className = `badge ${itm ? 'ok-bg' : 'warn-bg'}`;
+        const expDays = o.expiryDate ? daysBetweenToday(parseIsoDate(o.expiryDate)) : 0;
+        const pairInt = fmtMoneyPair(m.optIntrinsic);
+        document.getElementById('opt-cards').innerHTML = `
+          <div class="sub-panel"><div style="font-size:12px;color:var(--muted)">可行权份数 / 行权价</div><div class="num" style="font-size:18px;font-weight:700;margin-top:4px">${fmtShares(m.optQty)} 份</div><div class="num" style="font-size:12px;color:var(--muted)">$${m.optStrike.toFixed(2)} / 股</div></div>
+          <div class="sub-panel"><div style="font-size:12px;color:var(--muted)">行权总成本</div><div class="num" style="font-size:18px;font-weight:700;margin-top:4px">${fmtUSD(m.optExerciseCost)}</div><div class="num" style="font-size:12px;color:var(--muted)">对应股票 ${fmtUSD(m.optQty * m.price)}</div></div>
+          <div class="sub-panel"><div style="font-size:12px;color:var(--muted)">当前税前内在价值</div><div class="num ${itm ? 'gain-text' : ''}" style="font-size:18px;font-weight:700;margin-top:4px">${pairInt.main}</div><div class="num" style="font-size:12px;color:var(--muted)">每股净差 $${m.optPerShare.toFixed(2)}</div></div>
+          <div class="sub-panel"><div style="font-size:12px;color:var(--muted)">杠杆弹性 / 剩余期限</div><div class="num" style="font-size:18px;font-weight:700;margin-top:4px">${m.optLeverage > 0 ? m.optLeverage.toFixed(2) + 'x' : '—'}</div><div class="num" style="font-size:12px;color:var(--muted)">${o.expiryDate ? `${(expDays / 365.25).toFixed(1)} 年 (${o.expiryDate})` : '—'}</div></div>`;
+        const bp = Math.min(100, Math.max(0, (m.price / Math.max(1, m.optStrike * 2)) * 100));
+        document.getElementById('opt-progress').innerHTML = `
+          <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:6px"><span>$0</span><span class="num">行权门槛 $${m.optStrike.toFixed(2)}</span><span class="num">$${(m.optStrike * 2).toFixed(0)}</span></div>
+          <div style="position:relative;height:12px;border-radius:999px;background:var(--content);border:1px solid var(--card-border);overflow:hidden">
+            <div style="width:${bp}%;height:100%;background:${itm ? 'var(--chart-4)' : 'var(--warning)'}"></div>
+            <div style="position:absolute;left:50%;top:0;bottom:0;width:2px;background:var(--fg)"></div>
+          </div>`;
+        extra.innerHTML = '';
+      } else {
+        heading.textContent = `期权汇总（共 ${m.options.length} 笔 Grant）`;
+        sub.textContent = `合计 ${fmtShares(m.optQty)} 份可行权 · 加权行权均价 $${m.optStrike.toFixed(2)}`;
+        const itm = m.optIntrinsic > 0;
+        st.textContent = itm ? `合计内在价值 ${fmtUSD(m.optIntrinsic)}` : '当前均价外';
+        st.className = `badge ${itm ? 'ok-bg' : 'warn-bg'}`;
+        document.getElementById('opt-cards').innerHTML = `
+          <div class="sub-panel"><div style="font-size:12px;color:var(--muted)">可行权总份数</div><div class="num" style="font-size:18px;font-weight:700;margin-top:4px">${fmtShares(m.optQty)} 份</div><div class="num" style="font-size:12px;color:var(--muted)">${m.options.length} 笔 Grant</div></div>
+          <div class="sub-panel"><div style="font-size:12px;color:var(--muted)">行权总成本</div><div class="num" style="font-size:18px;font-weight:700;margin-top:4px">${fmtUSD(m.optExerciseCost)}</div><div class="num" style="font-size:12px;color:var(--muted)">均价 $${m.optStrike.toFixed(2)}</div></div>
+          <div class="sub-panel"><div style="font-size:12px;color:var(--muted)">当前税前内在价值</div><div class="num ${itm ? 'gain-text' : ''}" style="font-size:18px;font-weight:700;margin-top:4px">${fmtUSD(m.optIntrinsic)}</div><div class="num" style="font-size:12px;color:var(--muted)">对应股票 ${fmtUSD(m.optQty * m.price)}</div></div>
+          <div class="sub-panel"><div style="font-size:12px;color:var(--muted)">综合杠杆弹性</div><div class="num" style="font-size:18px;font-weight:700;margin-top:4px">${m.optLeverage > 0 ? m.optLeverage.toFixed(2) + 'x' : '—'}</div><div class="num" style="font-size:12px;color:var(--muted)">按总内在价值测算</div></div>`;
+        document.getElementById('opt-progress').innerHTML = '';
+        extra.innerHTML = m.optStats.map(os => `<div class="sub-panel" style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;font-size:12px">
+          <div><span class="num" style="font-weight:600">#${escHtml(os.opt.grantId)}</span> · ${escHtml(os.opt.reason || os.opt.type || 'Option')} · 到期 ${escHtml(os.opt.expiryDate || '—')}</div>
+          <div class="num">${fmtShares(os.qty)} 份 @ $${os.strike.toFixed(2)} · 内在价值 <strong>${fmtUSD(os.intrinsic)}</strong></div>
+        </div>`).join('');
+      }
+
+      document.getElementById('sim-price').value = String(Math.round(state.ui.simPrice));
+      document.getElementById('sim-fx').value = String(state.ui.simFx.toFixed(2));
+      document.getElementById('sim-tax').value = String(state.ui.simTaxRate);
+      document.getElementById('sim-price-out').textContent = `$${state.ui.simPrice.toFixed(2)}`;
+      document.getElementById('sim-fx-out').textContent = state.ui.simFx.toFixed(4);
+      document.getElementById('sim-tax-out').textContent = `${state.ui.simTaxRate}%`;
+      const sm = calcMetrics(state.ui.simPrice, state.ui.simTaxRate / 100), sFx = state.ui.simFx;
+      document.getElementById('sim-summary-cards').innerHTML = `
+        <div class="sub-panel"><div style="font-size:12px;color:var(--muted)">模拟可售总值 (税前)</div><div class="num" style="font-size:18px;font-weight:700;margin-top:4px">${fmtUSD(sm.vestedTotal)}</div><div class="num" style="font-size:12px;color:var(--muted)">≈ ${fmtCNY(sm.vestedTotal * sFx)}</div></div>
+        <div class="sub-panel"><div style="font-size:12px;color:var(--muted)">模拟可售净值 (税后)</div><div class="num" style="font-size:18px;font-weight:700;margin-top:4px">${fmtUSD(sm.vestedAfterTax)}</div><div class="num" style="font-size:12px;color:var(--muted)">≈ ${fmtCNY(sm.vestedAfterTax * sFx)}</div></div>
+        <div class="sub-panel"><div style="font-size:12px;color:var(--muted)">含待归属净值 (税后)</div><div class="num" style="font-size:18px;font-weight:700;margin-top:4px">${fmtUSD(sm.grandAfterTax)}</div><div class="num" style="font-size:12px;color:var(--muted)">≈ ${fmtCNY(sm.grandAfterTax * sFx)}</div></div>
+        <div class="sub-panel"><div style="font-size:12px;color:var(--muted)">预估总税负 (${state.ui.simTaxRate}%)</div><div class="num" style="font-size:18px;font-weight:700;margin-top:4px">${fmtUSD(sm.totalTaxEst)}</div><div class="num" style="font-size:12px;color:var(--muted)">≈ ${fmtCNY(sm.totalTaxEst * sFx)}</div></div>`;
+      const baseP = state.live.price;
+      const scs = [{ l: '-25% 回调', m: 0.75 }, { l: '-15% 回调', m: 0.85 }, { l: '当前价基准', m: 1, c: true }, { l: '+15% 上涨', m: 1.15 }, { l: '+30% 上涨', m: 1.3 }, { l: '+50% 上涨', m: 1.5 }, { l: '+100% 翻倍', m: 2 }];
+      document.getElementById('sim-matrix-tbody').innerHTML = scs.map(sc => {
+        const sp = baseP * sc.m, x = calcMetrics(sp, state.ui.simTaxRate / 100);
+        return `<tr class="row-hover" style="${sc.c ? 'font-weight:600;background:color-mix(in srgb,var(--primary) 8%,transparent)' : ''}"><td>${sc.l}</td><td class="tr num">$${sp.toFixed(2)}</td><td class="tr num">${fmtUSD(x.esppMV)}</td><td class="tr num">${fmtUSD(x.rsuSellableMV)}</td><td class="tr num">${fmtUSD(x.optIntrinsic)}</td><td class="tr num">${fmtUSD(x.vestedTotal)}</td><td class="tr num">${fmtUSD(x.grandAfterTax)}</td><td class="tr num">${fmtCNY(x.grandAfterTax * sFx)}</td></tr>`;
+      }).join('');
+    }
+
+    function renderAll() {
+      const loaded = hasHoldings();
+      renderHeader();
+      document.getElementById('empty-import-view').classList.toggle('hidden', loaded);
+      document.getElementById('kpi-grid').classList.toggle('hidden', !loaded);
+      document.getElementById('dashboard-main').classList.toggle('hidden', !loaded);
+      document.getElementById('tabs-bar').classList.toggle('hidden', !loaded);
+      document.getElementById('bottom-nav').classList.toggle('hidden', !loaded);
+
+      if (!loaded) {
+        renderEmptyView();
+        return;
+      }
+
+      const m = calcMetrics();
+      renderKpis(m);
+      document.querySelectorAll('.tab-panel').forEach(el => el.classList.add('hidden'));
+      document.getElementById(`view-${state.ui.tab}`).classList.remove('hidden');
+      document.querySelectorAll('[data-tab]').forEach(btn => btn.classList.toggle('active', btn.dataset.tab === state.ui.tab));
+      if (state.ui.tab === 'overview') renderOverview(m);
+      if (state.ui.tab === 'espp') renderEspp(m);
+      if (state.ui.tab === 'rsu') renderRsu(m);
+      if (state.ui.tab === 'calendar') renderCalendar(m);
+      if (state.ui.tab === 'options') renderOptionsAndSim(m);
+    }
+
+    // =========================================================================
+    // 9. 文件导入处理与事件绑定
+    // =========================================================================
+    async function handleXlsxFile(file) {
+      if (!file) return;
+      try {
+        const parsed = await parseBenefitHistoryXlsx(await file.arrayBuffer());
+        state.data = parsed;
+        state.dataLabel = `${file.name}（本地导入 ${formatDate(new Date())}）`;
+        state.ui.tab = 'overview';
+        state.ui.expandedGrants = {};
+        state.ui.simActive = false;
+        state.ui.simPrice = Math.round(state.live.price);
+        state.ui.simFx = Number(state.live.fxRate.toFixed(2));
+        document.getElementById('data-drawer').classList.add('hidden');
+        saveState();
+        renderAll();
+        showToast(`已本地解析 ${file.name}：ESPP ${parsed.espp.length} 批，RSU ${parsed.rsu.length} 笔，期权 ${parsed.options.length} 笔`, 'success');
+      } catch (err) {
+        showToast(`解析失败: ${err.message}`, 'warn');
+      }
+    }
+
+    async function handleJsonFile(file) {
+      if (!file) return;
+      try {
+        const j = JSON.parse(await file.text());
+        if (!j.data || !Array.isArray(j.data.espp) || !Array.isArray(j.data.rsu)) throw new Error('备份格式不正确');
+        if (!Array.isArray(j.data.options)) j.data.options = [];
+        state.data = j.data;
+        state.dataLabel = j.dataLabel || file.name;
+        if (j.ui) Object.assign(state.ui, j.ui, { simActive: false });
+        applyTheme();
+        document.getElementById('data-drawer').classList.add('hidden');
+        saveState();
+        renderAll();
+        showToast('已从 JSON 备份恢复到本地缓存', 'success');
+      } catch (err) {
+        showToast(`导入失败: ${err.message}`, 'warn');
+      }
+    }
+
+    function bindEvents() {
+      document.querySelectorAll('[data-tab]').forEach(btn => btn.addEventListener('click', () => {
+        state.ui.tab = btn.dataset.tab; saveState(); renderAll(); window.scrollTo({ top: 0, behavior: 'smooth' });
+      }));
+      document.getElementById('btn-refresh').addEventListener('click', () => refreshMarketData(true));
+      document.getElementById('btn-privacy').addEventListener('click', () => { state.ui.privacy = !state.ui.privacy; saveState(); renderAll(); });
+      const cycleCur = () => { const o = ['BOTH', 'USD', 'CNY']; state.ui.currency = o[(o.indexOf(state.ui.currency) + 1) % 3]; saveState(); renderAll(); };
+      document.getElementById('btn-currency').addEventListener('click', cycleCur);
+      document.getElementById('btn-currency-m').addEventListener('click', cycleCur);
+      const toggleColor = () => { state.ui.colorMode = state.ui.colorMode === 'CN' ? 'US' : 'CN'; saveState(); renderAll(); };
+      document.getElementById('btn-color').addEventListener('click', toggleColor);
+      document.getElementById('btn-color-m').addEventListener('click', toggleColor);
+      const toggleTheme = () => { state.ui.theme = state.ui.theme === 'dark' ? 'light' : 'dark'; applyTheme(); saveState(); renderAll(); };
+      document.getElementById('btn-theme').addEventListener('click', toggleTheme);
+      document.getElementById('btn-theme-m').addEventListener('click', toggleTheme);
+      document.getElementById('sel-auto').addEventListener('change', e => { applyAutoRefresh(e.target.value); if (!hasHoldings()) renderEmptyView(); });
+      document.getElementById('sel-auto-m').addEventListener('change', e => { applyAutoRefresh(e.target.value); if (!hasHoldings()) renderEmptyView(); });
+      document.getElementById('btn-mobile-tools').addEventListener('click', () => document.getElementById('mobile-tools-drawer').classList.toggle('hidden'));
+      const toggleData = () => document.getElementById('data-drawer').classList.toggle('hidden');
+      document.getElementById('btn-data-menu').addEventListener('click', toggleData);
+      document.getElementById('btn-data-menu-m').addEventListener('click', toggleData);
+
+      document.getElementById('fx-edit-btn').addEventListener('click', () => { document.getElementById('fx-input').value = getEffFx().toFixed(4); document.getElementById('fx-drawer').classList.toggle('hidden'); });
+      document.getElementById('fx-close').addEventListener('click', () => document.getElementById('fx-drawer').classList.add('hidden'));
+      const setFx = (val, lbl) => {
+        const n = Number(val); if (isNaN(n) || n <= 5 || n >= 10) return showToast('请输入 5~10 之间的有效汇率', 'warn');
+        state.live.fxRate = n; state.live.fxManual = true; state.live.fxSource = lbl; state.ui.simActive = false; state.ui.simFx = Number(n.toFixed(2));
+        document.getElementById('fx-drawer').classList.add('hidden'); saveState(); renderAll(); showToast(`已切换汇率: ${n.toFixed(4)} (${lbl})`, 'success');
+      };
+      document.getElementById('fx-apply').addEventListener('click', () => setFx(document.getElementById('fx-input').value, '手动设置'));
+      document.getElementById('fx-boc').addEventListener('click', () => setFx(EMPTY_EQUITY_DATA.snapshot.fxBocBuy, '中行现汇买入'));
+      document.getElementById('fx-snap').addEventListener('click', () => setFx(EMPTY_EQUITY_DATA.snapshot.fxRate, 'Xe中间价'));
+      document.getElementById('fx-boc-mid').addEventListener('click', () => setFx(EMPTY_EQUITY_DATA.snapshot.fxBocMid, '中行中间价'));
+
+      document.getElementById('status-banner-close').addEventListener('click', () => { const b = document.getElementById('status-banner'); b.dataset.dismissed = '1'; b.classList.add('hidden'); });
+      document.getElementById('chk-espp-transferred').addEventListener('change', e => { state.ui.includeTransferred = e.target.checked; saveState(); renderAll(); });
+      document.getElementById('chk-espp-sold').addEventListener('change', e => { state.ui.showSoldEspp = e.target.checked; saveState(); renderAll(); });
+      document.getElementById('sel-espp-sort').addEventListener('change', e => { state.ui.esppSort = e.target.value; saveState(); renderAll(); });
+      document.getElementById('rsu-grants-list').addEventListener('click', e => {
+        const btn = e.target.closest('[data-grant-toggle]'); if (!btn) return;
+        const gid = btn.dataset.grantToggle; state.ui.expandedGrants[gid] = !state.ui.expandedGrants[gid]; renderRsu(calcMetrics());
+      });
+      document.getElementById('cal-tax-slider').addEventListener('input', e => { state.ui.calTaxRate = Number(e.target.value); renderCalendar(calcMetrics()); });
+      document.getElementById('sim-price').addEventListener('input', e => { state.ui.simPrice = Number(e.target.value); renderOptionsAndSim(calcMetrics()); });
+      document.getElementById('sim-fx').addEventListener('input', e => { state.ui.simFx = Number(e.target.value); renderOptionsAndSim(calcMetrics()); });
+      document.getElementById('sim-tax').addEventListener('input', e => { state.ui.simTaxRate = Number(e.target.value); renderOptionsAndSim(calcMetrics()); });
+      document.querySelectorAll('[data-sim-p]').forEach(b => b.addEventListener('click', () => { state.ui.simPrice = Number(b.dataset.simP); renderOptionsAndSim(calcMetrics()); }));
+      document.querySelectorAll('[data-sim-fx]').forEach(b => b.addEventListener('click', () => { state.ui.simFx = Number(b.dataset.simFx); renderOptionsAndSim(calcMetrics()); }));
+      document.querySelectorAll('[data-sim-tax]').forEach(b => b.addEventListener('click', () => { state.ui.simTaxRate = Number(b.dataset.simTax); renderOptionsAndSim(calcMetrics()); }));
+      document.getElementById('btn-sim-apply').addEventListener('click', () => { state.ui.simActive = true; renderAll(); showToast('已将模拟价与汇率应用到全局', 'warn'); });
+      document.getElementById('btn-sim-reset').addEventListener('click', () => { state.ui.simActive = false; state.ui.simPrice = Math.round(state.live.price); state.ui.simFx = Number(state.live.fxRate.toFixed(2)); renderAll(); showToast('已恢复基准/实时行情', 'success'); });
+
+      // 文件选择（顶栏抽屉 + 空壳页）
+      ['input-xlsx', 'empty-input-xlsx'].forEach(id => {
+        document.getElementById(id).addEventListener('change', async e => {
+          await handleXlsxFile(e.target.files?.[0]); e.target.value = '';
+        });
+      });
+      ['input-json', 'empty-input-json'].forEach(id => {
+        document.getElementById(id).addEventListener('change', async e => {
+          await handleJsonFile(e.target.files?.[0]); e.target.value = '';
+        });
+      });
+
+      // 全局拖拽导入支持
+      let dragDepth = 0;
+      const overlay = document.getElementById('global-drop-overlay');
+      const dz = document.getElementById('import-dropzone');
+      window.addEventListener('dragenter', e => {
+        if (!e.dataTransfer || !Array.from(e.dataTransfer.types || []).includes('Files')) return;
+        e.preventDefault(); dragDepth++;
+        if (hasHoldings()) overlay.classList.remove('hidden');
+        else dz.classList.add('dragover');
+      });
+      window.addEventListener('dragover', e => {
+        if (!e.dataTransfer || !Array.from(e.dataTransfer.types || []).includes('Files')) return;
+        e.preventDefault();
+      });
+      window.addEventListener('dragleave', e => {
+        dragDepth = Math.max(0, dragDepth - 1);
+        if (dragDepth === 0) { overlay.classList.add('hidden'); dz.classList.remove('dragover'); }
+      });
+      window.addEventListener('drop', async e => {
+        e.preventDefault(); dragDepth = 0;
+        overlay.classList.add('hidden'); dz.classList.remove('dragover');
+        const file = e.dataTransfer?.files?.[0];
+        if (!file) return;
+        if (/\.json$/i.test(file.name)) await handleJsonFile(file);
+        else await handleXlsxFile(file);
+      });
+
+      document.getElementById('btn-export-json').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify({ data: state.data, dataLabel: state.dataLabel, ui: state.ui }, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `tsla-equity-backup-${formatDate(new Date())}.json`; a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000); showToast('已导出 JSON 备份', 'success');
+      });
+
+      document.getElementById('btn-clear-data').addEventListener('click', () => {
+        if (!confirm('确认清空当前浏览器缓存的持仓数据吗？实时股价与汇率设置将保留。')) return;
+        state.data = deepClone(EMPTY_EQUITY_DATA);
+        state.dataLabel = '';
+        state.ui.expandedGrants = {};
+        state.ui.simActive = false;
+        state.ui.includeTransferred = false;
+        state.ui.showSoldEspp = false;
+        document.getElementById('chk-espp-transferred').checked = false;
+        document.getElementById('chk-espp-sold').checked = false;
+        document.getElementById('data-drawer').classList.add('hidden');
+        saveState();
+        renderAll();
+        showToast('已清空本地持仓数据', 'success');
+      });
+
+      // 页面切回前台超过 30 秒时自动静默刷新一次 TSLA 行情与汇率
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && Date.now() - state.live.lastRefreshAt > 30000) {
+          refreshMarketData(false);
+        }
+      });
+
+      let resizeTimer = null;
+      window.addEventListener('resize', () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => {
+          if (!hasHoldings()) return;
+          const m = calcMetrics();
+          if (state.ui.tab === 'overview') { drawDonutChart(m); drawAnnualSharesChart(); }
+          if (state.ui.tab === 'espp') drawEsppLotsChart(m);
+          if (state.ui.tab === 'calendar') drawVestCalChart(m);
+        }, 120);
+      });
+    }
+
+    loadSavedState();
+    applyTheme();
+    document.getElementById('chk-espp-transferred').checked = state.ui.includeTransferred;
+    document.getElementById('chk-espp-sold').checked = state.ui.showSoldEspp;
+    document.getElementById('sel-espp-sort').value = state.ui.esppSort;
+    bindEvents();
+    applyAutoRefresh(state.ui.autoSec);
+    renderAll();
+    refreshMarketData(false);
+  </script>
+</body>
+</html>
